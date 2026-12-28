@@ -22,6 +22,19 @@ from app.main import app
 class LiveCompetitionTests(unittest.TestCase):
     account_number = 0
 
+    def setUp(self):
+        from unittest.mock import patch
+
+        rate_limit_patch = patch.dict(
+            os.environ,
+            {
+                "RATE_LIMIT_REGISTRATION_MAX": "1000",
+                "RATE_LIMIT_ROOM_CREATE_MAX": "1000",
+            }
+        )
+        rate_limit_patch.start()
+        self.addCleanup(rate_limit_patch.stop)
+
     @classmethod
     def tearDownClass(cls):
         TEST_DATABASE.cleanup()
@@ -259,6 +272,187 @@ class LiveCompetitionTests(unittest.TestCase):
                 f"/api/live/rooms/{room_code}/match"
             ).json()["status"],
             "complete"
+        )
+
+
+    def test_host_cannot_join_own_room_and_third_player_is_rejected(self):
+        host = self.player()
+        guest = self.player()
+        third_player = self.player()
+
+        created = host.post("/api/live/rooms")
+        self.assertEqual(created.status_code, 200)
+        room_code = created.json()["room_code"]
+
+        self.assertEqual(
+            host.post(
+                "/api/live/rooms/join",
+                data={"room_code": room_code}
+            ).status_code,
+            409
+        )
+
+        self.assertEqual(
+            guest.post(
+                "/api/live/rooms/join",
+                data={"room_code": room_code}
+            ).status_code,
+            200
+        )
+
+        self.assertEqual(
+            third_player.post(
+                "/api/live/rooms/join",
+                data={"room_code": room_code}
+            ).status_code,
+            409
+        )
+
+        state = host.get(
+            f"/api/live/rooms/{room_code}"
+        ).json()
+        self.assertEqual(state["player_count"], 2)
+
+    def test_invalid_answer_and_nonparticipant_submission_are_rejected(self):
+        host, guest, room_code = self.ready_match()
+
+        self.assertEqual(
+            host.post(
+                f"/api/live/rooms/{room_code}/start"
+            ).status_code,
+            200
+        )
+
+        intruder = self.player()
+        challenge = host.get(
+            f"/api/live/rooms/{room_code}/match"
+        ).json()["challenge"]
+
+        valid_answer = str(challenge["options"][0]["id"])
+
+        invalid_response = host.post(
+            f"/api/live/rooms/{room_code}/answer",
+            data={"answer": "not-a-valid-option"}
+        )
+        self.assertEqual(invalid_response.status_code, 422)
+
+        intruder_response = intruder.post(
+            f"/api/live/rooms/{room_code}/answer",
+            data={"answer": valid_answer}
+        )
+        self.assertEqual(intruder_response.status_code, 403)
+
+        state = host.get(
+            f"/api/live/rooms/{room_code}/match"
+        ).json()
+        self.assertFalse(state["submitted_by_you"])
+        self.assertEqual(state["status"], "active")
+
+
+    def test_simultaneous_join_requests_allow_only_one_guest(self):
+        from concurrent.futures import ThreadPoolExecutor
+        from threading import Barrier
+
+        host = self.player()
+        guest_one = self.player()
+        guest_two = self.player()
+
+        created = host.post("/api/live/rooms")
+
+        self.assertEqual(created.status_code, 200)
+        room_code = created.json()["room_code"]
+
+        barrier = Barrier(2)
+
+        def attempt_join(client):
+            barrier.wait(timeout=5)
+            return client.post(
+                "/api/live/rooms/join",
+                data={"room_code": room_code}
+            ).status_code
+
+        with ThreadPoolExecutor(max_workers=2) as executor:
+            futures = [
+                executor.submit(attempt_join, guest_one),
+                executor.submit(attempt_join, guest_two),
+            ]
+            statuses = [future.result(timeout=15) for future in futures]
+
+        self.assertEqual(sorted(statuses), [200, 409])
+
+        state = host.get(
+            f"/api/live/rooms/{room_code}"
+        ).json()
+
+        self.assertEqual(state["player_count"], 2)
+        self.assertEqual(len(state["players"]), 2)
+
+
+    def test_simultaneous_duplicate_answers_accept_only_one_submission(self):
+        from concurrent.futures import ThreadPoolExecutor
+        from threading import Barrier
+
+        host, guest, room_code = self.ready_match()
+
+        started = host.post(f"/api/live/rooms/{room_code}/start")
+        self.assertEqual(started.status_code, 200)
+
+        public_state = host.get(
+            f"/api/live/rooms/{room_code}/match"
+        ).json()
+
+        challenge = get_challenge(public_state["challenge"]["id"])
+        correct_answer = str(challenge["correct_answer"])
+
+        barrier = Barrier(2)
+
+        def submit_answer():
+            barrier.wait(timeout=5)
+            return host.post(
+                f"/api/live/rooms/{room_code}/answer",
+                data={"answer": correct_answer}
+            ).status_code
+
+        with ThreadPoolExecutor(max_workers=2) as executor:
+            futures = [
+                executor.submit(submit_answer),
+                executor.submit(submit_answer),
+            ]
+            statuses = [future.result(timeout=15) for future in futures]
+
+        self.assertEqual(sorted(statuses), [200, 409])
+
+        state = host.get(
+            f"/api/live/rooms/{room_code}/match"
+        ).json()
+
+        self.assertTrue(state["submitted_by_you"])
+        self.assertEqual(state["status"], "active")
+
+        wrong_answer = next(
+            str(option["id"])
+            for option in challenge["options"]
+            if str(option["id"]) != correct_answer
+        )
+
+        guest_response = guest.post(
+            f"/api/live/rooms/{room_code}/answer",
+            data={"answer": wrong_answer}
+        )
+        self.assertEqual(guest_response.status_code, 200)
+
+        final_state = host.get(
+            f"/api/live/rooms/{room_code}/match"
+        ).json()
+
+        self.assertEqual(final_state["status"], "complete")
+        self.assertGreaterEqual(
+            final_state["result"]["your_score"],
+            challenge["score"]["correct"]
+        )
+        self.assertLessEqual(
+            final_state["result"]["your_score"],
+            final_state["result"]["points_available"]
         )
 
 
