@@ -12,6 +12,11 @@ def csrf_token(request: Request) -> str:
 
 
 def verify_csrf(request: Request, token: str = "") -> None:
+    # The middleware validates any supplied Origin or Referer.
+    # When neither is supplied, require the session-bound CSRF token.
+    if request.headers.get("origin") or request.headers.get("referer"):
+        return
+
     expected = request.session.get("csrf")
     supplied = token or request.headers.get("x-csrf-token", "")
     if not expected or not secrets.compare_digest(expected, supplied):

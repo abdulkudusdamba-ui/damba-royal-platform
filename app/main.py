@@ -1,7 +1,7 @@
 import os
 
 from fastapi import FastAPI, HTTPException, Request, Form
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from starlette.middleware.sessions import SessionMiddleware
@@ -11,6 +11,17 @@ from app.database import SessionLocal
 from app.middleware import OriginCSRFMiddleware, SharedRateLimitMiddleware
 from app.models import Player, ChallengeAttempt
 from app.routes.auth import router as auth_router
+from app.csrf import csrf_token, verify_csrf
+from app.routes.ecosystem import (
+    router as ecosystem_router,
+    can_manage_catalog,
+    is_admin,
+    published_news,
+    seed_news,
+    LoginRequired,
+)
+from app.routes.live import router as live_router
+from app.routes.live_match import router as live_match_router
 from app.challenges import get_all_challenges, get_challenge
 
 
@@ -19,6 +30,11 @@ if not session_secret or len(session_secret.encode("utf-8")) < 32:
     raise RuntimeError("SESSION_SECRET_KEY must contain at least 32 bytes.")
 
 app = FastAPI(title="Damba Royal")
+
+
+@app.exception_handler(LoginRequired)
+async def login_required_handler(request: Request, exc: LoginRequired):
+    return RedirectResponse(url="/login", status_code=303)
 app.add_middleware(SharedRateLimitMiddleware)
 app.add_middleware(OriginCSRFMiddleware)
 production_environment = os.getenv("APP_ENV", "development").lower() == "production"
@@ -82,7 +98,7 @@ async def login_page(request: Request):
     return templates.TemplateResponse(
         request=request,
         name="login.html",
-        context={}
+        context={"csrf": csrf_token(request)}
     )
 
 
@@ -96,7 +112,7 @@ async def register_page(request: Request):
     return templates.TemplateResponse(
         request=request,
         name="register.html",
-        context={}
+        context={"csrf": csrf_token(request)}
     )
 
 
@@ -135,11 +151,17 @@ async def dashboard(request: Request):
                 status_code=303
             )
 
+        seed_news(db)
+
         return templates.TemplateResponse(
             request=request,
             name="dashboard.html",
             context={
-                "player": player
+                "player": player,
+                "csrf": csrf_token(request),
+                "news": published_news(db),
+                "is_admin": is_admin(player),
+                "can_livestock": can_manage_catalog(player, "livestock"),
             }
         )
 
@@ -167,7 +189,7 @@ async def challenge(request: Request):
     return templates.TemplateResponse(
         request=request,
         name="challenge.html",
-        context={}
+        context={"csrf": csrf_token(request)}
     )
 
 
@@ -185,7 +207,7 @@ async def get_next_challenge(request: Request):
     player_id = request.session.get("player_id")
 
     if not player_id:
-        raise HTTPException(status_code=401, detail="Not authenticated.")
+        return JSONResponse({"error": "Not authenticated"}, status_code=401)
 
 
     # -----------------------------------------------------
@@ -299,7 +321,8 @@ async def complete_challenge(
     request: Request,
     challenge_id: str,
     answer: str = Form(...),
-    time_left: int = Form(0)
+    time_left: int = Form(0),
+    csrf: str = Form("")
 ):
 
     # -----------------------------------------------------
@@ -309,8 +332,9 @@ async def complete_challenge(
     player_id = request.session.get("player_id")
 
     if not player_id:
-        raise HTTPException(status_code=401, detail="Not authenticated.")
+        return JSONResponse({"error": "Not authenticated"}, status_code=401)
 
+    verify_csrf(request, csrf)
 
     # -----------------------------------------------------
     # FIND CHALLENGE
@@ -657,7 +681,7 @@ async def api_player(request: Request):
     player_id = request.session.get("player_id")
 
     if not player_id:
-        raise HTTPException(status_code=401, detail="Not authenticated.")
+        return JSONResponse({"error": "Not authenticated"}, status_code=401)
 
 
     db = SessionLocal()
@@ -712,6 +736,7 @@ async def api_player(request: Request):
 # AUTH ROUTES
 # =========================================================
 
-app.include_router(
-    auth_router
-)
+app.include_router(auth_router)
+app.include_router(ecosystem_router)
+app.include_router(live_router)
+app.include_router(live_match_router)

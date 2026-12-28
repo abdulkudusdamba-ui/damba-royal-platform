@@ -12,8 +12,8 @@ from app.models import RateLimitBucket
 
 
 DEFAULT_POLICIES = {
-    "login": (5, 60),
-    "registration": (3, 3600),
+    "login": (50, 60),
+    "registration": (20, 3600),
     "enquiry": (5, 3600),
     "room_create": (5, 3600),
     "room_join": (20, 60),

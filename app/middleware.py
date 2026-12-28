@@ -16,7 +16,9 @@ class OriginCSRFMiddleware(BaseHTTPMiddleware):
                 parsed = urlsplit(source) if source else None
             except ValueError:
                 parsed = None
-            if (
+            # Missing Origin/Referer is handled by endpoint-level CSRF
+            # token verification. A supplied source must match this host.
+            if source and (
                 parsed is None
                 or parsed.scheme not in {"http", "https"}
                 or parsed.scheme != request.url.scheme

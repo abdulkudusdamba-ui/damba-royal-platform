@@ -1,7 +1,7 @@
-from fastapi import APIRouter, Form, HTTPException, Request
-from fastapi.responses import RedirectResponse
-from sqlalchemy.exc import IntegrityError
+from fastapi import APIRouter, Form, Request
+from fastapi.responses import JSONResponse, RedirectResponse
 from sqlalchemy import func
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.database import SessionLocal
@@ -38,63 +38,49 @@ def register(
     email: str = Form(...),
     country: str = Form(...),
     alias: str = Form(...),
-    password: str = Form(...)
+    password: str = Form(...),
+    csrf: str = Form("")
 ):
-    print("========== REGISTER ROUTE HIT ==========")
-    print("Full Name:", full_name)
-    print("Email:", email)
-    print("Country:", country)
-    print("Alias:", alias)
+    verify_csrf(request, csrf)
 
     db: Session = SessionLocal()
     try:
         player = Player(
             full_name=full_name.strip(),
             email=email.strip().lower(),
-            country=country,
+            country=country.strip(),
             alias=alias.strip(),
             xp=0,
             royal_tokens=0,
-            level="Explorer",
+            level="Unranked",
             badge="Founding Player"
         )
-        setattr(player, "password", hash_password(password))
+        player.password = hash_password(password)
         db.add(player)
         db.flush()
+
         player.royal_id = generate_royal_id(player.id, player.country)
         db.commit()
-        db.refresh(player)
 
-        player.royal_id = generate_royal_id(
-            player.id,
-            player.country
-        )
+        return RedirectResponse(url="/login", status_code=303)
 
-        db.commit()
-
-        print("========== PLAYER CREATED ==========")
-        print("Royal ID:", player.royal_id)
-        print("Player ID:", player.id)
-
-        return RedirectResponse(
-            url="/login",
-            status_code=303
-        )
+    except IntegrityError:
+        db.rollback()
+        # Do not disclose whether the email or alias already exists.
+        return RedirectResponse(url="/login", status_code=303)
 
     finally:
         db.close()
-
-    return RedirectResponse(url="/login", status_code=303)
 
 
 @router.post("/login")
 def login(
     request: Request,
     email: str = Form(...),
-    password: str = Form(...)
+    password: str = Form(...),
+    csrf: str = Form("")
 ):
-    print("========== LOGIN ROUTE HIT ==========")
-    print("Email:", email)
+    verify_csrf(request, csrf)
 
     db: Session = SessionLocal()
     try:
@@ -104,33 +90,28 @@ def login(
             .first()
         )
 
-        if not player:
-            return {
-                "status": "error",
-                "message": "Invalid email or password."
-            }
+        if player is None:
+            verify_password(password, DUMMY_PASSWORD_HASH)
+            return JSONResponse(
+                {"status": "error", "message": "Invalid email or password."},
+                status_code=401
+            )
 
         if not verify_password(password, player.password):
-            return {
-                "status": "error",
-                "message": "Invalid email or password."
-            }
+            return JSONResponse(
+                {"status": "error", "message": "Invalid email or password."},
+                status_code=401
+            )
 
         request.session["player_id"] = player.id
-
-        print("========== LOGIN SUCCESS ==========")
-        print("Royal ID:", player.royal_id)
-
-        return RedirectResponse(
-            url="/dashboard",
-            status_code=303
-        )
+        return RedirectResponse(url="/dashboard", status_code=303)
 
     finally:
         db.close()
 
 
-@router.get("/logout")
-def logout(request: Request):
+@router.post("/logout")
+def logout(request: Request, csrf: str = Form("")):
+    verify_csrf(request, csrf)
     request.session.clear()
     return RedirectResponse(url="/", status_code=303)
