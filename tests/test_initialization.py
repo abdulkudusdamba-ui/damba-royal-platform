@@ -12,13 +12,15 @@ from app.models import Player
 
 
 def test_repeated_initialization_preserves_existing_rows():
+    unique = secrets.token_hex(8)
+    test_email = f"existing-{unique}@example.test"
     with SessionLocal() as session:
         player = Player(
             full_name="Existing User",
-            email="existing@example.test",
+            email=test_email,
             country="Ghana",
-            alias="existing-player",
-            royal_id="DR-GHA-2026-000001",
+            alias=f"existing-{unique}",
+            royal_id=f"DR-GHA-TEST-{unique.upper()}",
         )
         player.password = "test-password-hash"
         session.add(player)
@@ -31,7 +33,7 @@ def test_repeated_initialization_preserves_existing_rows():
     with SessionLocal() as session:
         preserved = session.get(Player, player_id)
         assert preserved is not None
-        assert preserved.email == "existing@example.test"
+        assert preserved.email == test_email
         assert session.scalar(
             select(Player.id).where(Player.id == player_id)
         ) == player_id

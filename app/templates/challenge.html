@@ -297,6 +297,20 @@
             color: var(--gold);
         }
 
+        .difficulty-tag {
+            display: inline-block;
+            margin: 0 auto 14px;
+            padding: 7px 13px;
+            border: 1px solid #dfcda5;
+            border-radius: 999px;
+            background: #fffaf0;
+            color: var(--emerald);
+            font-size: 10px;
+            font-weight: 900;
+            letter-spacing: 1.2px;
+            text-transform: uppercase;
+        }
+
         .timer-box {
             min-width: 190px;
         }
@@ -526,7 +540,33 @@
 
         .result-message {
             color: var(--muted);
-            margin-bottom: 22px;
+            margin-bottom: 18px;
+            line-height: 1.6;
+        }
+
+        .result-explanation {
+            margin: 0 0 24px;
+            padding: 18px 20px;
+            border: 1px solid var(--border);
+            border-left: 4px solid var(--gold);
+            border-radius: 12px;
+            background: #fffdf8;
+            text-align: left;
+        }
+
+        .result-explanation strong {
+            display: block;
+            margin-bottom: 8px;
+            color: var(--emerald);
+            font-size: 11px;
+            letter-spacing: 1.2px;
+        }
+
+        .result-explanation p {
+            margin: 0;
+            color: #505b55;
+            font-size: 14px;
+            line-height: 1.7;
         }
 
         .result-stats {
@@ -902,6 +942,10 @@
                         👑
                     </div>
 
+                    <div class="difficulty-tag" id="difficultyTag">
+                        INITIATE · LEVEL 1
+                    </div>
+
                     <h2 id="missionTitle">
                         The Royal Gate
                     </h2>
@@ -946,6 +990,11 @@
 
                 <p class="result-message" id="resultMessage"></p>
 
+                <div class="result-explanation">
+                    <strong>THE ROYAL REASONING</strong>
+                    <p id="resultExplanation"></p>
+                </div>
+
                 <div class="result-stats">
 
                     <div class="result-stat">
@@ -965,7 +1014,8 @@
 
                 </div>
 
-                <button class="next-btn" onclick="loadNextMission()">
+                <button class="next-btn" id="resultActionBtn"
+                        onclick="loadNextMission()">
                     CONTINUE THE LABYRINTH
                 </button>
 
@@ -1130,6 +1180,21 @@
 
 
     // ============================
+    // HTML ESCAPING
+    // ============================
+
+    function escapeHtml(value) {
+        return String(value ?? "").replace(/[&<>"']/g, character => ({
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#39;"
+        })[character]);
+    }
+
+
+    // ============================
     // RENDER CHALLENGE
     // ============================
 
@@ -1145,6 +1210,15 @@
 
         document.getElementById("missionNumber").textContent =
             number.padStart(3, "0");
+
+        const difficulty =
+            challenge.difficulty || "Initiate";
+
+        const difficultyLevel =
+            Number(challenge.difficulty_level || 1);
+
+        document.getElementById("difficultyTag").textContent =
+            `${difficulty} · LEVEL ${difficultyLevel}`;
 
         document.getElementById("missionTitle").textContent =
             challenge.title || "Royal Mission";
@@ -1333,8 +1407,70 @@
 
 
     // ============================
+    // DISPLAY MISSION RESULT
+    // ============================
+
+    function showResult(data) {
+        const correct = data.correct === true;
+
+        document.getElementById("resultBadge").textContent =
+            correct ? "✓" : "✕";
+
+        document.getElementById("resultTitle").textContent =
+            correct ? "Royal Gate Cleared" : "Mission Attempt Recorded";
+
+        document.getElementById("resultMessage").textContent =
+            data.message || "Your mission attempt has been recorded.";
+
+        document.getElementById("resultExplanation").textContent =
+            data.explanation || "Review the evidence and reconsider your decision.";
+
+        const actionButton =
+            document.getElementById("resultActionBtn");
+
+        if (correct) {
+            actionButton.textContent = "CONTINUE THE LABYRINTH";
+            actionButton.onclick = loadNextMission;
+        } else {
+            actionButton.textContent = "RETRY THIS MISSION";
+            actionButton.onclick = retryCurrentMission;
+        }
+
+        document.getElementById("scoreResult").textContent =
+            data.score ?? 0;
+
+        document.getElementById("xpResult").textContent =
+            data.xp_awarded ?? 0;
+
+        document.getElementById("tokenResult").textContent =
+            data.tokens_awarded ?? 0;
+
+        document.getElementById("missionPanel").style.display = "none";
+        document.getElementById("loading").style.display = "none";
+        document.getElementById("error").style.display = "none";
+        document.getElementById("result").style.display = "block";
+    }
+
+
+    // ============================
     // SUBMIT
     // ============================
+
+    function retryCurrentMission() {
+
+        if (!currentChallenge) return;
+
+        stopTimer();
+
+        selectedAnswer = null;
+
+        document.getElementById("result").style.display = "none";
+        document.getElementById("missionPanel").style.display = "block";
+        document.getElementById("error").style.display = "none";
+
+        renderChallenge(currentChallenge);
+    }
+
 
    async function submitAnswer(timeout = false) {
 
@@ -1420,6 +1556,13 @@
         ).disabled = false;
     }
 }
+
+    // INITIAL PAGE LOAD
+    (async function initializeLabyrinth() {
+        await loadPlayer();
+        await loadNextMission();
+    })();
+
 </script>
 </body>
 </html>

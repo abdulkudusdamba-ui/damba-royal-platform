@@ -18,6 +18,21 @@ SECTIONS = {
         "cta": ("/challenge", "Enter the Royal Labyrinth"),
         "enquiry": False,
     },
+    "crown-galaxy": {
+        "icon": "🌌",
+        "title": "Royal Genuine Crown Galaxy",
+        "tagline": "A new frontier in the Damba Royal universe.",
+        "status": "Under development",
+        "purpose": "A planned destination within the Damba Royal ecosystem. Its experience and features are still being developed.",
+        "features": [
+            "Royal Genuine Crown Galaxy experience (planned)",
+            "Dedicated visual and media environment (planned)",
+            "Future interactive experiences (planned)",
+        ],
+        "availability": "This destination is not yet operational. No games, services, products or bookings are currently offered here.",
+        "next_steps": "Follow official Damba Royal announcements for development updates.",
+        "enquiry": False,
+    },
     "sal-africa": {
         "icon": "🪙",
         "title": "SAL AFRICA",
@@ -131,7 +146,7 @@ CATALOG_STATUSES = {
     "coming_soon": "Coming soon",
 }
 
-NEWS_CATEGORIES = ["General", "Labyrinth", "Resort", "Journey", "Polo", "Livestock", "Luxury", "SAL AFRICA"]
+NEWS_CATEGORIES = ["General", "Labyrinth", "Crown Galaxy", "Resort", "Journey", "Polo", "Livestock", "Luxury", "SAL AFRICA"]
 
 INITIAL_NEWS = [
     ("Resort under development", "Resort",
@@ -145,6 +160,6 @@ INITIAL_NEWS = [
 ]
 
 NEWS_CATEGORY_BY_SLUG = {
-    "labyrinth": "Labyrinth", "sal-africa": "SAL AFRICA", "resort": "Resort",
+    "labyrinth": "Labyrinth", "crown-galaxy": "Crown Galaxy", "sal-africa": "SAL AFRICA", "resort": "Resort",
     "journey": "Journey", "polo": "Polo", "livestock": "Livestock", "luxury": "Luxury",
 }

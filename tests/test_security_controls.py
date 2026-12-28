@@ -8,7 +8,7 @@ from sqlalchemy import select, update
 from app.cleanup_rate_limits import cleanup_expired_buckets
 from app.database import SessionLocal
 from app.main import app
-from app.models import ChallengeAttempt, Player, RateLimitBucket
+from app.models import ChallengeAttempt, ChallengeCompletion, Player, RateLimitBucket
 from app.challenges import get_challenge
 from app.rate_limiting import _consume
 from app.security import hash_password
@@ -167,8 +167,17 @@ def test_concurrent_challenge_submissions_award_rewards_once():
             )
             .count()
         )
+        completions = (
+            session.query(ChallengeCompletion)
+            .filter(
+                ChallengeCompletion.player_id == player_id,
+                ChallengeCompletion.challenge_id == "mission-001",
+            )
+            .count()
+        )
         stored_player = session.get(Player, player_id)
         assert attempts == 1
+        assert completions == 1
         assert stored_player.xp == challenge["xp_correct"]
 
 

@@ -1,513 +1,238 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-<title>Damba Royal Command Center</title>
-
+<meta name="theme-color" content="#100d24">
+<title>Damba Royal | Royal Dashboard</title>
 <link rel="stylesheet" href="/static/css/style.css">
 <link rel="stylesheet" href="/static/css/ecosystem.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 </head>
+<body class="eco-body royal-dashboard">
 
-<body>
-
-<header class="topbar">
-
-<h1>👑 DAMBA ROYAL</h1>
-
-<p>The World's Royal Platform</p>
-
+<header class="rd-header">
+  <a class="rd-brand" href="/dashboard">
+    <span class="rd-crown">♛</span>
+    <span>DAMBA ROYAL<small>THE WORLD'S ROYAL PLATFORM</small></span>
+  </a>
+  <nav class="rd-nav" aria-label="Dashboard navigation">
+    <a href="#destinations">Explore</a>
+    <a href="/ecosystem">Ecosystem</a>
+    <a href="/challenge">Challenges</a>
+    <a href="#profile">My Royal ID</a>
+    <form action="/auth/logout" method="post">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <button type="submit" class="rd-logout">Log out</button>
+    </form>
+  </nav>
 </header>
 
-
-<section class="hero">
-
-<h1>Welcome Back, {{ player.full_name }} 👑</h1>
-
-<p>
-Continue your journey toward becoming one of the
-Founding Champions of the Royal Labyrinth.
-
-Every challenge completed today moves you one step
-closer to future global invitations.
-</p>
-
-<a href="/challenge" class="hero-btn">
-Continue Your Journey
-</a>
-
-</section>
-
-<section class="mission">
-<h2>⚔️ Online Competition</h2>
-<p>Challenge one other authenticated player in a shared, timed round.</p>
-<a href="/live" class="hero-btn">Enter the Online Arena</a>
-</section>
-
-<section class="stats">
-
-<div class="stat-card">
-
-<h3>🌍 Players Online</h3>
-
-<h1 id="players">1,284</h1>
-
-<p>Illustrative simulated statistic — not live activity</p>
-
-</div>
-
-
-<div class="stat-card">
-
-<h3>🌎 Countries</h3>
-
-<h1>98</h1>
-
-<p>Illustrative simulated statistic — not verified membership</p>
-
-</div>
-
-
-<div class="stat-card">
-
-<h3>🏆 Era</h3>
-
-<h1>Season Zero</h1>
-
-<p>Founders Era</p>
-
-</div>
-
-
-<div class="stat-card">
-
-<h3>🪙 Royal Tokens</h3>
-
-<h1>{{ player.royal_tokens }}</h1>
-
-<p>Your Royal Tokens</p>
-
-</div>
-
-</section>
-
-
-<section class="mission">
-
-<h2>🎯 Mission of the Day</h2>
-
-<p>
-Complete one Royal Challenge
-</p>
-
-<br>
-
-<p>
-Reward
-<strong>50 Royal Tokens</strong>
-</p>
-
-<br>
-
-<p>
-Bonus
-<strong>10 XP</strong>
-</p>
-
-</section>
-
-
-<section class="dashboard">
-
-
-<div class="panel" id="profile">
-
-<h2>👤 Royal Citizen</h2>
-
-<p><strong>Royal ID</strong></p>
-
-<h3>{{ player.royal_id }}</h3>
-
-<p><strong>Country</strong></p>
-
-<h3>🌍 {{ player.country }}</h3>
-
-<p><strong>Player Level</strong></p>
-
-<h3>{{ player.level }}</h3>
-
-<p><strong>Experience</strong></p>
-
-<h3>{{ player.xp }} XP</h3>
-
-<p><strong>Royal Tokens</strong></p>
-
-<h3>{{ player.royal_tokens }} Tokens</h3>
-
-<p><strong>Royal Badge</strong></p>
-
-<h3>🏅 {{ player.badge }}</h3>
-
-<a href="/ecosystem/sal-africa"><button>View Royal ID &amp; SAL AFRICA</button></a>
-
-</div>
-
-
-<div class="panel">
-
-<h2>🏰 Royal Labyrinth</h2>
-
-<h3>Mission 001</h3>
-
-<p>
-The Royal Gate has been sealed.
-
-Solve today's challenge to continue your journey.
-</p>
-
-<p>
-Reward:
-<strong>50 Royal Tokens</strong>
-</p>
-
-<a href="/challenge">
-<button>Continue Journey</button>
-</a>
-<a href="/ecosystem/labyrinth"><button>About the Labyrinth</button></a>
-
-</div>
-
-
-<div class="panel">
-
-<h2>🏆 Global Leaderboard</h2>
-<p>Illustrative example only — live rankings are not available.</p>
-
-<p>🥇 Player Alpha 🇺🇸</p>
-
-<p>🥈 Royal Warrior 🇬🇭</p>
-
-<p>🥉 Kingdom Master 🇵🇭</p>
-
-<hr>
-
-<p>Your Rank</p>
-
-<h3>Unranked</h3>
-
-<a href="/ecosystem/labyrinth"><button>Labyrinth &amp; Rankings</button></a>
-
-</div>
-
-
-<div class="panel">
-
-<h2>🪙 SAL AFRICA</h2>
-
-<p>Prototype: Royal ID and balances only.</p>
-
-<p>✔ Royal ID</p>
-
-<p>No wallet transfers or payments</p>
-
-<p>✔ Secure Identity</p>
-
-<p>✔ Future Asset Services</p>
-
-<a href="/ecosystem/sal-africa"><button>Open SAL AFRICA</button></a>
-
-</div>
-
-
-<div class="panel">
-
-<h2>🛍️ Damba Royal Luxury</h2>
-
-<p>
-Premium Shea Products
-</p>
-
-<p>
-Luxury Fashion
-</p>
-
-<p>
-Northern Heritage Collection
-</p>
-
-<a href="/ecosystem/luxury"><button>Explore Luxury</button></a>
-
-</div>
-
-
-<div class="panel">
-
-<h2>🏨 Royal Resort</h2>
-
-<p>
-Future Championship Destination
-</p>
-
-<p>Under development; not built or accepting bookings.</p>
-
-<p>
-Luxury Accommodation
-</p>
-
-<p>
-Cultural Experience
-</p>
-
-<a href="/ecosystem/resort"><button>Discover Resort</button></a>
-
-</div>
-
-
-<div class="panel">
-
-<h2>✈️ My Royal Journey</h2>
-
-<p>Visa-assistance enquiries only</p>
-
-<p>Accommodation coordination enquiries only</p>
-
-<p>Airport pickup enquiries only</p>
-
-<p>Future Championship Invitations</p>
-
-<a href="/ecosystem/journey"><button>Manage Journey</button></a>
-
-</div>
-
-
-<div class="panel">
-
-<h2>🐎 Polo &amp; Equestrian Park</h2>
-
-<p>Under development</p>
-
-<p>Enquiries open</p>
-
-<a href="/ecosystem/polo"><button>Learn More</button></a>
-
-</div>
-
-
-<div class="panel">
-
-<h2>🐂 Damba Royal Livestock</h2>
-
-<p>Listings and availability</p>
-
-<p>Purchase enquiries</p>
-
-<a href="/ecosystem/livestock"><button>View Livestock</button></a>
-
-</div>
-
-</section>
-
-
-<section class="news">
-
-<h2>📢 Royal News</h2>
-
-<p>
-👑 Welcome to the <strong>Founders Era</strong>.
-
-The Royal Labyrinth is currently under development.
-
-Every challenge you complete earns experience and helps you qualify for future championship invitations.
-</p>
-
-<p>
-🏆 The first generation of players will permanently receive the
-<strong>Founding Player Badge.</strong>
-</p>
-
-{% for n in news %}
-<div class="news-post">
-<p><strong>📢 {{ n.title }}</strong> <small>({{ n.category }} · {{ n.created_at.strftime('%Y-%m-%d') }})</small></p>
-<p>{{ n.body }}</p>
-</div>
-{% endfor %}
-
-{% if is_admin %}<p class="admin-links"><a href="/admin/news">Manage news</a></p>{% endif %}
-
-</section>
-
-
-<section class="ecosystem">
-
-<h2>🌍 The Damba Royal Ecosystem</h2>
-
-<div class="eco-grid">
-
-
-<a class="eco-link" href="/ecosystem/labyrinth"><div>
-
-<h3>🏰 Royal Labyrinth</h3>
-
-<p>
-Compete online.
-
-Qualify globally.
-
-Prepare for the future physical championship.
-</p>
-
-</div></a>
-
-
-<a class="eco-link" href="/ecosystem/sal-africa"><div>
-
-<h3>🪙 SAL AFRICA</h3>
-
-<p>
-Royal ID and token balances.
-
-No wallet transfers or payment services.
-
-Asset services are planned, not operational.
-</p>
-
-</div></a>
-
-
-<a class="eco-link" href="/ecosystem/luxury"><div>
-
-<h3>🛍️ Damba Royal Luxury</h3>
-
-<p>
-Luxury Shea Products
-
-Premium Fashion
-
-Northern Heritage Collection
-</p>
-
-</div></a>
-
-
-<a class="eco-link" href="/ecosystem/resort"><div>
-
-<h3>🏨 Royal Resort</h3>
-
-<p>
-Luxury accommodation
-
-Future championship destination
-
-Cultural tourism
-</p>
-
-</div></a>
-
-
-<a class="eco-link" href="/ecosystem/journey"><div>
-
-<h3>✈️ Royal Journey</h3>
-
-<p>
-Travel and visa-assistance enquiries only.
-Accommodation and airport pickup coordination requests only.
-Future invitations are not confirmed.
-</p>
-
-</div></a>
-
-
-<a class="eco-link" href="/ecosystem/polo"><div>
-
-<h3>🐎 Polo & Equestrian Park</h3>
-
-<p>
-Future international horse arena
-
-Training
-
-Shows
-
-Royal competitions
-</p>
-
-</div></a>
-
-<div>
-
-<a class="eco-link" href="/ecosystem/livestock"><h3>🐂 Damba Royal Livestock</h3>
-
-<p>
-Livestock listings
-
-Availability
-
-Enquiries
-</p></a>
-
-</div>
-
-</div>
-
-</section>
-
-
-<section class="mission">
-
-<h2>👑 Founders Era</h2>
-
-<p>
-You are among the world's first players.
-
-Complete challenges.
-
-Earn Royal Tokens.
-
-Build your legacy.
-
-When the Royal Labyrinth opens,
-
-qualified players will receive championship invitations.
-</p>
-
-</section>
-
-
-<p class="admin-links"><a href="/ecosystem">All ecosystem sections</a>{% if can_livestock %}<a href="/admin/catalog/livestock">Manage livestock</a><a href="/admin/enquiries">Enquiries</a>{% endif %}{% if is_admin %}<a href="/admin/catalog/luxury">Manage luxury</a>{% endif %}</p>
-<form action="/auth/logout" method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><button type="submit">Log out</button></form>
-
-<footer>
-
-<h2>👑 DAMBA ROYAL</h2>
-
-<p>
-Train Online.
-
-Qualify Worldwide.
-
-Build Your Legacy.
-</p>
-
-<br>
-
-<p>
-Building Africa's Global Heritage Ecosystem
-</p>
-
-<br>
-
-<p>
-© 2026 Damba Royal. All Rights Reserved.
-</p>
-<p>Contact: <a href="mailto:dambaroyal@gmail.com">dambaroyal@gmail.com</a></p>
-
+<main class="rd-main">
+
+  <section class="rd-welcome">
+    <div class="rd-welcome-copy">
+      <span class="rd-eyebrow">WELCOME TO YOUR ROYAL WORLD</span>
+      <h1>Welcome back,<br><span>{{ player.full_name }}</span></h1>
+      <p>Your Damba Royal journey begins here. Explore the ecosystem, enter available experiences and follow the development of the wider Royal platform.</p>
+      <div class="rd-actions">
+        <a class="rd-button rd-button-gold" href="/challenge">Enter the Royal Labyrinth <span>→</span></a>
+        <a class="rd-button rd-button-outline" href="#destinations">Explore destinations</a>
+      </div>
+    </div>
+    <div class="rd-welcome-art" aria-label="Damba Royal crown emblem">
+      <div class="rd-orbit rd-orbit-one"></div>
+      <div class="rd-orbit rd-orbit-two"></div>
+      <div class="rd-emblem">
+        <span>♛</span>
+        <small>DAMBA ROYAL</small>
+      </div>
+      <span class="rd-star rd-star-one">✦</span>
+      <span class="rd-star rd-star-two">✧</span>
+      <span class="rd-star rd-star-three">✦</span>
+    </div>
+  </section>
+
+  <section class="rd-account-strip" aria-label="Your account summary">
+    <div class="rd-account-item">
+      <span class="rd-account-icon">♙</span>
+      <div><small>ROYAL LEVEL</small><strong>{{ player.level }}</strong></div>
+    </div>
+    <div class="rd-account-item">
+      <span class="rd-account-icon">✧</span>
+      <div><small>EXPERIENCE</small><strong>{{ player.xp }} XP</strong></div>
+    </div>
+    <div class="rd-account-item">
+      <span class="rd-account-icon">◈</span>
+      <div><small>ROYAL TOKENS</small><strong>{{ player.royal_tokens }}</strong></div>
+    </div>
+    <div class="rd-account-item">
+      <span class="rd-account-icon">♜</span>
+      <div><small>ROYAL ERA</small><strong>Founders Era</strong></div>
+    </div>
+  </section>
+
+  <section class="rd-section-heading" id="destinations">
+    <div>
+      <span class="rd-eyebrow">DISCOVER WHAT'S WITHIN</span>
+      <h2>Explore the Royal Ecosystem</h2>
+      <p>Choose a destination to discover its current experience and availability.</p>
+    </div>
+    <a href="/ecosystem" class="rd-text-link">View ecosystem overview →</a>
+  </section>
+
+  <section class="rd-destinations">
+
+    <a class="rd-destination rd-featured rd-labyrinth" href="/ecosystem/labyrinth">
+      <div class="rd-card-art"><span>♜</span><i>ROYAL CHALLENGE</i></div>
+      <div class="rd-card-content">
+        <span class="rd-card-status rd-status-live">TRAINING AVAILABLE</span>
+        <h3>Royal Heritage Labyrinth</h3>
+        <p>Enter the challenge experience, build your progress and earn XP and Royal Tokens.</p>
+        <span class="rd-card-link">Explore Labyrinth <b>→</b></span>
+      </div>
+    </a>
+
+    <a class="rd-destination rd-crown-galaxy" href="/ecosystem/crown-galaxy">
+      <div class="rd-card-art"><span>✧</span><i>THE NEXT FRONTIER</i></div>
+      <div class="rd-card-content">
+        <span class="rd-card-status rd-status-planned">UNDER DEVELOPMENT</span>
+        <h3>Royal Genuine Crown Galaxy</h3>
+        <p>A planned new universe within the Damba Royal ecosystem.</p>
+        <span class="rd-card-link">Discover the vision <b>→</b></span>
+      </div>
+    </a>
+
+    <a class="rd-destination rd-equestrian" href="/ecosystem/polo">
+      <div class="rd-card-art"><span>♘</span><i>ROYAL EQUESTRIAN</i></div>
+      <div class="rd-card-content">
+        <span class="rd-card-status rd-status-planned">UNDER DEVELOPMENT</span>
+        <h3>Polo &amp; Royal Equestrian Park</h3>
+        <p>A planned home for polo, riding activities and equestrian heritage. Enquiries are open.</p>
+        <span class="rd-card-link">Discover the park <b>→</b></span>
+      </div>
+    </a>
+
+    <a class="rd-destination rd-livestock" href="/ecosystem/livestock">
+      <div class="rd-card-art"><span>♞</span><i>HERITAGE &amp; AGRICULTURE</i></div>
+      <div class="rd-card-content">
+        <span class="rd-card-status rd-status-catalogue">LISTINGS &amp; ENQUIRIES</span>
+        <h3>Damba Royal Livestock</h3>
+        <p>Browse published livestock listings and enquire about availability.</p>
+        <span class="rd-card-link">View livestock <b>→</b></span>
+      </div>
+    </a>
+
+    <a class="rd-destination rd-sal" href="/ecosystem/sal-africa">
+      <div class="rd-card-art"><span>◈</span><i>SOVEREIGN ASSET LEDGER</i></div>
+      <div class="rd-card-content">
+        <span class="rd-card-status rd-status-prototype">PROTOTYPE</span>
+        <h3>SAL AFRICA</h3>
+        <p>View your Royal ID and the Royal Token and experience records associated with your account.</p>
+        <span class="rd-card-link">Open SAL AFRICA <b>→</b></span>
+      </div>
+    </a>
+
+    <a class="rd-destination rd-luxury" href="/ecosystem/luxury">
+      <div class="rd-card-art"><span>♕</span><i>NORTHERN HERITAGE</i></div>
+      <div class="rd-card-content">
+        <span class="rd-card-status rd-status-catalogue">CATALOGUE PREVIEW</span>
+        <h3>Damba Royal Luxury</h3>
+        <p>Discover the planned premium product collection inspired by Northern heritage.</p>
+        <span class="rd-card-link">Explore the collection <b>→</b></span>
+      </div>
+    </a>
+
+    <a class="rd-destination rd-resort" href="/ecosystem/resort">
+      <div class="rd-card-art"><span>⌂</span><i>HERITAGE HOSPITALITY</i></div>
+      <div class="rd-card-content">
+        <span class="rd-card-status rd-status-planned">UNDER DEVELOPMENT</span>
+        <h3>Damba Royal Luxury Resort</h3>
+        <p>A planned destination for heritage hospitality and cultural experiences. Enquiries are open.</p>
+        <span class="rd-card-link">Discover the resort <b>→</b></span>
+      </div>
+    </a>
+
+    <a class="rd-destination rd-journey" href="/ecosystem/journey">
+      <div class="rd-card-art"><span>✧</span><i>TRAVEL &amp; CONNECTION</i></div>
+      <div class="rd-card-content">
+        <span class="rd-card-status rd-status-enquiry">ENQUIRY-BASED SERVICE</span>
+        <h3>Royal Journey</h3>
+        <p>Submit travel, airport pickup and accommodation coordination enquiries.</p>
+        <span class="rd-card-link">Explore Royal Journey <b>→</b></span>
+      </div>
+    </a>
+
+  </section>
+
+  <section class="rd-lower-grid">
+    <article class="rd-profile" id="profile">
+      <div class="rd-panel-heading">
+        <span class="rd-panel-icon">♙</span>
+        <div><span class="rd-eyebrow">YOUR ACCOUNT</span><h2>Royal Citizen Profile</h2></div>
+      </div>
+      <div class="rd-profile-id">
+        <small>ROYAL IDENTIFICATION</small>
+        <strong>{{ player.royal_id }}</strong>
+      </div>
+      <dl class="rd-profile-details">
+        <div><dt>Full name</dt><dd>{{ player.full_name }}</dd></div>
+        <div><dt>Country</dt><dd>{{ player.country }}</dd></div>
+        <div><dt>Level</dt><dd>{{ player.level }}</dd></div>
+        <div><dt>Experience</dt><dd>{{ player.xp }} XP</dd></div>
+        <div><dt>Royal Tokens</dt><dd>{{ player.royal_tokens }}</dd></div>
+        <div><dt>Royal Badge</dt><dd>{{ player.badge }}</dd></div>
+      </dl>
+      <a class="rd-button rd-button-outline" href="/ecosystem/sal-africa">View SAL AFRICA details →</a>
+    </article>
+
+    <article class="rd-news">
+      <div class="rd-panel-heading">
+        <span class="rd-panel-icon">✦</span>
+        <div><span class="rd-eyebrow">LATEST UPDATES</span><h2>Royal News</h2></div>
+      </div>
+      {% for n in news %}
+      <div class="rd-news-item">
+        <span class="rd-news-category">{{ n.category }} · {{ n.created_at.strftime('%Y-%m-%d') }}</span>
+        <h3>{{ n.title }}</h3>
+        <p>{{ n.body }}</p>
+      </div>
+      {% else %}
+      <p class="rd-muted">There are no published announcements at the moment. Check back for updates.</p>
+      {% endfor %}
+      {% if is_admin %}<a class="rd-text-link" href="/admin/news">Manage announcements →</a>{% endif %}
+    </article>
+  </section>
+
+  <section class="rd-founders">
+    <span class="rd-founders-symbol">♛</span>
+    <div>
+      <span class="rd-eyebrow">THE FOUNDERS ERA</span>
+      <h2>Build Your Royal Legacy</h2>
+      <p>Continue exploring the experiences currently available and follow the development of the wider Damba Royal vision.</p>
+    </div>
+    <a class="rd-button rd-button-gold" href="/challenge">Continue your journey →</a>
+  </section>
+
+  {% if is_admin or can_livestock %}
+  <section class="rd-admin">
+    <span class="rd-eyebrow">MANAGEMENT</span>
+    <h2>Administration links</h2>
+    {% if is_admin %}<a href="/admin/news">Manage news</a><a href="/admin/catalog/luxury">Manage luxury catalogue</a>{% endif %}
+    {% if can_livestock %}<a href="/admin/catalog/livestock">Manage livestock</a><a href="/admin/enquiries">View enquiries</a>{% endif %}
+  </section>
+  {% endif %}
+
+</main>
+
+<footer class="rd-footer">
+  <a class="rd-brand" href="/dashboard"><span class="rd-crown">♛</span><span>DAMBA ROYAL<small>BUILDING AFRICA'S GLOBAL HERITAGE ECOSYSTEM</small></span></a>
+  <p>© 2026 Damba Royal. All rights reserved.</p>
+  <a href="mailto:dambaroyal@gmail.com">Contact Damba Royal</a>
 </footer>
 
-
 <script src="/static/js/script.js"></script>
-
 </body>
-
 </html>

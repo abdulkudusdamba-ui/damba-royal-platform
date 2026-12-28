@@ -14,7 +14,7 @@ from fastapi.testclient import TestClient
 
 from app.main import app
 from app.ecosystem import SECTIONS
-from app.challenges import get_challenge
+from app.challenges import get_challenge, get_all_challenges
 from app.database import SessionLocal
 from app.models import Player, NewsPost, CatalogItem, Enquiry
 
@@ -55,15 +55,32 @@ def test_all_pages_and_links(cleanup):
         assert r.status_code == 200
         assert "Current availability" in r.text
     assert c.get("/ecosystem/nope").status_code == 404
+
     register(c, "user@example.com", "testuser1")
     dash = c.get("/dashboard")
     assert dash.status_code == 200
     assert "Royal News" in dash.text and "under development" in dash.text
+    assert "Royal Genuine Crown Galaxy" in dash.text
+    assert "/ecosystem/crown-galaxy" in dash.text
+    assert "Global Leaderboard" not in dash.text
     for href in set(re.findall(r'href="(/[^"#]*)"', dash.text)):
         if href == "/auth/logout":
             continue
         assert c.get(href, follow_redirects=False).status_code in (200, 303, 403), href
     assert c.get("/challenge").status_code == 200
+
+
+def test_crown_galaxy_is_a_separate_development_destination():
+    assert "crown-galaxy" in SECTIONS
+    section = SECTIONS["crown-galaxy"]
+    assert section["title"] == "Royal Genuine Crown Galaxy"
+    assert section["status"] == "Under development"
+    assert section["enquiry"] is False
+
+    page = TestClient(app).get("/ecosystem/crown-galaxy")
+    assert page.status_code == 200
+    assert "Royal Genuine Crown Galaxy" in page.text
+    assert "not yet operational" in page.text
 
 
 def test_auth_csrf_and_post_logout():
@@ -105,24 +122,72 @@ def test_auth_csrf_and_post_logout():
 def test_training_challenge_requires_csrf_and_preserves_progress():
     c = TestClient(app)
     register(c, "challenge@example.com", "testchallenge")
+
     challenge = c.get("/api/challenges/next").json()["challenge"]
-    answer = get_challenge(challenge["id"])["correct_answer"]
-    form = {"answer": answer, "time_left": "30"}
+
+    # Public mission data must never disclose private answer information.
+    assert "correct_answer" not in challenge
+    assert "explanation" not in challenge
+    assert "difficulty" in challenge
+    assert "difficulty_level" in challenge
+
+    challenge_id = challenge["id"]
+    answer = str(get_challenge(challenge_id)["correct_answer"])
+
+    # A failed answer is recorded but gives no rewards.
+    wrong_form = {
+        "answer": "__definitely_wrong_answer__",
+        "time_left": "30",
+    }
+
     assert c.post(
-        f"/api/challenges/{challenge['id']}/complete",
-        data=form,
+        f"/api/challenges/{challenge_id}/complete",
+        data=wrong_form,
     ).status_code == 403
-    result = c.post(
-        f"/api/challenges/{challenge['id']}/complete",
-        data={**form, "csrf": csrf(c, "/dashboard")},
+
+    failed = c.post(
+        f"/api/challenges/{challenge_id}/complete",
+        data={**wrong_form, "csrf": csrf(c, "/dashboard")},
     )
-    assert result.status_code == 200
-    assert result.json()["success"] is True
+    assert failed.status_code == 200
+    assert failed.json()["success"] is True
+    assert failed.json()["correct"] is False
+    assert failed.json()["xp_awarded"] == 0
+    assert failed.json()["tokens_awarded"] == 0
+
+    # Another failed attempt is allowed and the same mission remains next.
+    failed_again = c.post(
+        f"/api/challenges/{challenge_id}/complete",
+        data={**wrong_form, "csrf": csrf(c, "/dashboard")},
+    )
+    assert failed_again.status_code == 200
+    assert failed_again.json()["correct"] is False
+
+    next_after_failures = c.get("/api/challenges/next").json()["challenge"]
+    assert next_after_failures["id"] == challenge_id
+
+    # A correct retry completes the mission but earns no rewards.
+    correct_form = {"answer": answer, "time_left": "30"}
+    completed = c.post(
+        f"/api/challenges/{challenge_id}/complete",
+        data={**correct_form, "csrf": csrf(c, "/dashboard")},
+    )
+    assert completed.status_code == 200
+    assert completed.json()["correct"] is True
+    assert completed.json()["first_attempt"] is False
+    assert completed.json()["score"] == 0
+    assert completed.json()["xp_awarded"] == 0
+    assert completed.json()["tokens_awarded"] == 0
+
+    # A successful mission cannot be rewarded again.
     duplicate = c.post(
-        f"/api/challenges/{challenge['id']}/complete",
-        data={**form, "csrf": csrf(c, "/dashboard")},
+        f"/api/challenges/{challenge_id}/complete",
+        data={**correct_form, "csrf": csrf(c, "/dashboard")},
     )
     assert duplicate.json()["already_completed"] is True
+
+    next_after_success = c.get("/api/challenges/next").json()["challenge"]
+    assert next_after_success["id"] != challenge_id
 
 
 def test_enquiry_requires_login_and_csrf():
@@ -173,3 +238,40 @@ def test_livestock_admin_scope():
     assert r.status_code == 200
     page = c.get("/ecosystem/livestock").text
     assert "TEST cow" in page and "Available" in page
+
+def test_royal_labyrinth_catalogue_integrity():
+    challenges = get_all_challenges()
+
+    expected_ids = [
+        "mission-001", "mission-007", "mission-008",
+        "mission-002", "mission-004", "mission-009",
+        "mission-003", "mission-010", "mission-011",
+        "mission-005", "mission-012", "mission-013",
+        "mission-006", "mission-014", "mission-015",
+        "mission-016", "mission-017", "mission-018",
+        "mission-019", "mission-020", "mission-021",
+    ]
+
+    assert [c["id"] for c in challenges] == expected_ids
+    assert len({c["id"] for c in challenges}) == 21
+
+    levels = [c["difficulty_level"] for c in challenges]
+    assert levels == sorted(levels)
+    assert set(levels) == {1, 2, 3, 4, 5}
+
+    for challenge in challenges:
+        assert challenge["difficulty"]
+        assert challenge["description"]
+        assert challenge["instruction"]
+        assert challenge["explanation"]
+        assert challenge["options"]
+
+        option_ids = {option["id"] for option in challenge["options"]}
+        assert str(challenge["correct_answer"]) in option_ids
+
+        assert challenge["xp_correct"] > 0
+        assert challenge["tokens_correct"] > 0
+
+    missions = {c["id"]: c for c in challenges}
+    assert missions["mission-014"]["correct_answer"] == "2"
+    assert missions["mission-017"]["correct_answer"] == "2"

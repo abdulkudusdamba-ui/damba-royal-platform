@@ -75,11 +75,28 @@ class ChallengeAttempt(Base):
 
     completed_at = Column(DateTime, default=utcnow, nullable=False)
 
+
+
+class ChallengeCompletion(Base):
+    """One permanent successful completion per player and mission."""
+
+    __tablename__ = "challenge_completions"
+
+    id = Column(Integer, primary_key=True, index=True)
+    player_id = Column(
+        Integer,
+        ForeignKey("players.id"),
+        nullable=False,
+        index=True,
+    )
+    challenge_id = Column(String, nullable=False, index=True)
+    completed_at = Column(DateTime, default=utcnow, nullable=False)
+
     __table_args__ = (
         UniqueConstraint(
             "player_id",
             "challenge_id",
-            name="uq_player_challenge"
+            name="uq_player_challenge_completion",
         ),
     )
 

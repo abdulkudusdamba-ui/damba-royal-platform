@@ -9,7 +9,7 @@ from sqlalchemy.exc import IntegrityError
 
 from app.database import SessionLocal
 from app.middleware import OriginCSRFMiddleware, SharedRateLimitMiddleware
-from app.models import Player, ChallengeAttempt
+from app.models import Player, ChallengeAttempt, ChallengeCompletion
 from app.routes.auth import router as auth_router
 from app.csrf import csrf_token, verify_csrf
 from app.routes.ecosystem import (
@@ -222,18 +222,17 @@ async def get_next_challenge(request: Request):
         # FIND COMPLETED MISSIONS
         # -------------------------------------------------
 
-        completed_attempts = (
-            db.query(ChallengeAttempt.challenge_id)
+        completed_missions = (
+            db.query(ChallengeCompletion.challenge_id)
             .filter(
-                ChallengeAttempt.player_id == player_id
+                ChallengeCompletion.player_id == player_id
             )
             .all()
         )
 
-
         completed_ids = {
-            attempt.challenge_id
-            for attempt in completed_attempts
+            completion.challenge_id
+            for completion in completed_missions
         }
 
 
@@ -258,6 +257,10 @@ async def get_next_challenge(request: Request):
                     "title": challenge_data["title"],
 
                     "category": challenge_data["category"],
+
+                    "difficulty": challenge_data.get("difficulty", "Initiate"),
+
+                    "difficulty_level": challenge_data.get("difficulty_level", 1),
 
                     "description": challenge_data["description"],
 
@@ -384,26 +387,37 @@ async def complete_challenge(
         # CHECK FOR PREVIOUS ATTEMPT
         # -------------------------------------------------
 
-        existing_attempt = (
-            db.query(ChallengeAttempt)
+        existing_completion = (
+            db.query(ChallengeCompletion)
             .filter(
-                ChallengeAttempt.player_id == player_id,
-                ChallengeAttempt.challenge_id == challenge_id
+                ChallengeCompletion.player_id == player_id,
+                ChallengeCompletion.challenge_id == challenge_id,
             )
             .first()
         )
 
-
-        if existing_attempt:
-
+        if existing_completion:
             return {
                 "success": False,
                 "already_completed": True,
-                "error": (
-                    "You have already attempted "
-                    f"{challenge_id}."
-                )
+                "error": "You have already completed this mission.",
             }
+
+
+        # -------------------------------------------------
+        # FIRST-ATTEMPT ELIGIBILITY
+        # -------------------------------------------------
+
+        previous_attempt = (
+            db.query(ChallengeAttempt)
+            .filter(
+                ChallengeAttempt.player_id == player_id,
+                ChallengeAttempt.challenge_id == challenge_id,
+            )
+            .first()
+        )
+
+        first_attempt = previous_attempt is None
 
 
         # -------------------------------------------------
@@ -461,10 +475,10 @@ async def complete_challenge(
         )
 
 
-        if is_correct:
+        if is_correct and first_attempt:
 
             # -------------------------------------------------
-            # NEW ROYAL SCORING SYSTEM
+            # FIRST-ATTEMPT ROYAL REWARDS
             # -------------------------------------------------
 
             scoring = challenge.get(
@@ -522,32 +536,11 @@ async def complete_challenge(
             )
 
         else:
-
-            scoring = challenge.get(
-                "score",
-                {}
-            )
-
-            score = int(
-                scoring.get(
-                    "incorrect",
-                    0
-                )
-            )
-
-            xp_awarded = int(
-                challenge.get(
-                    "xp_incorrect",
-                    10
-                )
-            )
-
-            tokens_awarded = int(
-                challenge.get(
-                    "tokens_incorrect",
-                    5
-                )
-            )
+            # Incorrect answers and correct retries earn no rewards.
+            # Correct retries can still complete the mission.
+            score = 0
+            xp_awarded = 0
+            tokens_awarded = 0
 
 
         # -------------------------------------------------
@@ -573,29 +566,22 @@ async def complete_challenge(
         )
 
 
-        db.add(
-            attempt
-        )
+        db.add(attempt)
 
+        if is_correct:
+            # The unique database constraint on this record protects
+            # rewards against simultaneous successful submissions.
+            db.add(
+                ChallengeCompletion(
+                    player_id=player_id,
+                    challenge_id=challenge_id,
+                )
+            )
 
-        # -------------------------------------------------
-        # UPDATE PLAYER XP
-        # -------------------------------------------------
-
-        player.xp = (
-            (player.xp or 0)
-            + xp_awarded
-        )
-
-
-        # -------------------------------------------------
-        # UPDATE ROYAL TOKENS
-        # -------------------------------------------------
-
-        player.royal_tokens = (
-            (player.royal_tokens or 0)
-            + tokens_awarded
-        )
+            player.xp = (player.xp or 0) + xp_awarded
+            player.royal_tokens = (
+                (player.royal_tokens or 0) + tokens_awarded
+            )
 
 
         # -------------------------------------------------
@@ -654,7 +640,14 @@ async def complete_challenge(
 
             "message": (
 
-                "Royal mission conquered."
+                "Royal mission conquered. First-attempt rewards earned."
+
+                if is_correct and first_attempt
+
+                else
+
+                "Mission conquered. You may progress, but first-attempt "
+                "rewards are no longer available."
 
                 if is_correct
 
@@ -663,7 +656,16 @@ async def complete_challenge(
                 "The mission remains unconquered. "
                 "Your attempt has been recorded."
 
-            )
+            ),
+
+            "first_attempt": first_attempt,
+
+            "explanation": challenge.get(
+                "explanation",
+                "Review the evidence and reconsider your decision."
+            ),
+
+            "retry_allowed": not is_correct
         }
 
     finally:
