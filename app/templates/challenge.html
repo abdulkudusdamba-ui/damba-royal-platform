@@ -170,45 +170,237 @@
             margin-bottom: 26px;
         }
 
-        .chamber-route {
-            margin-bottom: 26px;
-            padding: 20px;
-            border: 1px solid rgba(229,201,135,0.28);
-            border-radius: 18px;
-            background: linear-gradient(145deg, rgba(39,32,86,0.94), rgba(20,16,54,0.96));
+        .stage-selector {
+            margin-bottom: 30px;
+            padding: 25px;
+            border: 1px solid rgba(229,201,135,0.3);
+            border-radius: 20px;
+            background: linear-gradient(145deg, rgba(39,32,86,0.96), rgba(20,16,54,0.98));
+            box-shadow: 0 15px 35px rgba(0,0,0,0.18);
         }
 
-        .chamber-route h2 {
-            margin-bottom: 6px;
+        .stage-heading {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .stage-heading h2 {
             color: var(--gold-light);
             font-family: "Cinzel", serif;
-            font-size: 17px;
+            font-size: 21px;
+            margin-bottom: 7px;
         }
 
-        .chamber-route p {
+        .stage-heading p {
+            color: #c2bdd2;
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        .stage-title-status {
+            color: var(--gold-light);
+            border: 1px solid rgba(229,201,135,0.4);
+            border-radius: 999px;
+            padding: 8px 13px;
+            font-size: 11px;
+            font-weight: 800;
+            white-space: nowrap;
+        }
+
+        .stage-mission-picker {
+            margin-top: 20px;
+            padding: 20px;
+            border: 1px solid rgba(229,201,135,0.3);
+            border-radius: 15px;
+            background: rgba(16,13,45,0.72);
+        }
+
+        .stage-mission-picker h3 {
+            color: var(--gold-light);
+            font-family: "Cinzel", serif;
+            margin-bottom: 7px;
+        }
+
+        .stage-mission-picker p {
+            color: #c2bdd2;
+            font-size: 13px;
+            line-height: 1.6;
             margin-bottom: 15px;
+        }
+
+        .stage-mission-list {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px;
+        }
+
+        .stage-mission-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 13px;
+            border: 1px solid rgba(229,201,135,0.22);
+            border-radius: 10px;
+            background: rgba(255,255,255,0.04);
+            color: #fff8e9;
+            text-align: left;
+        }
+
+        .stage-mission-item button {
+            flex-shrink: 0;
+            border: 1px solid var(--gold);
+            border-radius: 8px;
+            padding: 8px 11px;
+            background: transparent;
+            color: var(--gold-light);
+            font-weight: 800;
+            cursor: pointer;
+        }
+
+        .stage-mission-item button:hover {
+            background: rgba(229,201,135,0.12);
+        }
+
+        .practice-indicator {
+            display: none;
+            margin: 0 0 14px;
+            padding: 9px 12px;
+            border: 1px solid rgba(229,201,135,0.4);
+            border-radius: 8px;
+            color: var(--gold-light);
+            font-size: 12px;
+            font-weight: 800;
+            letter-spacing: 1px;
+        }
+
+        @media (max-width: 800px) {
+            .stage-mission-list {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .stage-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 14px;
+        }
+
+        .stage-card {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            min-height: 245px;
+            padding: 19px;
+            border: 1px solid rgba(229,201,135,0.28);
+            border-radius: 15px;
+            background: rgba(16,13,45,0.72);
+            transition: border-color 0.2s, transform 0.2s, background 0.2s;
+        }
+
+        .stage-card.current {
+            border-color: var(--gold);
+            background: linear-gradient(145deg, rgba(66,53,112,0.9), rgba(25,20,64,0.95));
+            box-shadow: inset 0 0 0 1px rgba(229,201,135,0.15);
+        }
+
+        .stage-card.locked {
+            opacity: 0.55;
+        }
+
+        .stage-card:not(.locked):hover {
+            transform: translateY(-3px);
+            border-color: var(--gold-light);
+        }
+
+        .stage-number {
+            color: var(--gold);
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            margin-bottom: 12px;
+        }
+
+        .stage-card h3 {
+            color: #fff8e9;
+            font-family: "Cinzel", serif;
+            font-size: 17px;
+            line-height: 1.4;
+            margin-bottom: 8px;
+        }
+
+        .stage-rank {
+            color: var(--gold-light);
+            font-size: 12px;
+            font-weight: 800;
+            margin-bottom: 12px;
+        }
+
+        .stage-description {
             color: #c2bdd2;
             font-size: 12px;
+            line-height: 1.6;
+            margin-bottom: 18px;
+            flex-grow: 1;
         }
 
-        .chamber-list {
-            display: grid;
-            grid-template-columns: repeat(7, minmax(0, 1fr));
-            gap: 9px;
-        }
-
-        .chamber-node {
-            min-height: 58px;
-            display: grid;
-            place-items: center;
-            padding: 10px;
-            border: 1px solid rgba(229,201,135,0.3);
-            border-radius: 11px;
-            color: #f7f2e7;
-            text-align: center;
+        .stage-progress-label {
+            display: flex;
+            justify-content: space-between;
+            color: #e8e0f2;
             font-size: 11px;
-            font-weight: 700;
-            background: rgba(16,13,45,0.6);
+            margin-bottom: 8px;
+        }
+
+        .stage-progress-track {
+            height: 7px;
+            border-radius: 999px;
+            background: rgba(255,255,255,0.12);
+            overflow: hidden;
+            margin-bottom: 15px;
+        }
+
+        .stage-progress-fill {
+            height: 100%;
+            border-radius: inherit;
+            background: linear-gradient(90deg, #b68c43, #f0d28c);
+        }
+
+        .stage-action {
+            width: 100%;
+            border: 1px solid var(--gold);
+            border-radius: 9px;
+            padding: 11px;
+            color: #191538;
+            background: var(--gold-light);
+            font-size: 11px;
+            font-weight: 900;
+            letter-spacing: 1px;
+            cursor: pointer;
+        }
+
+        .stage-action:disabled {
+            cursor: not-allowed;
+            color: #c2bdd2;
+            background: rgba(255,255,255,0.07);
+            border-color: rgba(255,255,255,0.12);
+        }
+
+        .stage-error {
+            display: none;
+            color: #ffd0d0;
+            font-size: 12px;
+            margin-top: 14px;
+        }
+
+        .stage-loading {
+            color: #c2bdd2;
+            font-size: 13px;
+            padding: 18px 0;
         }
 
         .stat-card {
@@ -423,6 +615,77 @@
             gap: 15px;
             max-width: 780px;
             margin: 0 auto;
+        }
+
+        .ordering-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            max-width: 680px;
+            margin: 0 auto;
+        }
+
+        .ordering-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 13px;
+            border: 1px solid rgba(229,201,135,0.45);
+            border-radius: 12px;
+            background: rgba(255,255,255,0.96);
+            color: #191538;
+        }
+
+        .ordering-position {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            background: #191538;
+            color: #f0d28c;
+            font-weight: 900;
+        }
+
+        .ordering-label {
+            flex: 1;
+            text-align: left;
+            font-size: 14px;
+            font-weight: 800;
+            overflow-wrap: anywhere;
+        }
+
+        .ordering-controls {
+            display: flex;
+            gap: 7px;
+        }
+
+        .ordering-controls button {
+            min-width: 42px;
+            min-height: 42px;
+            border: 1px solid var(--gold);
+            border-radius: 8px;
+            background: #fff8e9;
+            color: #191538;
+            font-size: 17px;
+            font-weight: 900;
+            cursor: pointer;
+        }
+
+        .ordering-controls button:disabled {
+            opacity: 0.35;
+            cursor: not-allowed;
+        }
+
+        .ordering-controls button:focus-visible {
+            outline: 3px solid var(--gold);
+            outline-offset: 2px;
+        }
+
+        .ordering-item {
+            min-width: 0;
         }
 
         .option {
@@ -724,6 +987,13 @@
            MOBILE
         ========================= */
 
+
+        @media (max-width: 1050px) and (min-width: 801px) {
+            .stage-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
         @media (max-width: 800px) {
 
             .topbar {
@@ -743,8 +1013,16 @@
                 grid-template-columns: repeat(2, 1fr);
             }
 
-            .chamber-list {
-                grid-template-columns: repeat(2, minmax(0, 1fr));
+            .stage-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .stage-heading {
+                flex-direction: column;
+            }
+
+            .stage-title-status {
+                white-space: normal;
             }
 
             .arena-inner {
@@ -854,7 +1132,7 @@
         </div>
 
         <div class="stat-card">
-            <div class="stat-label">Level</div>
+            <div class="stat-label">Royal Title</div>
             <div class="stat-value" id="level">—</div>
         </div>
 
@@ -871,18 +1149,30 @@
     </section>
 
 
-    <section class="chamber-route" aria-label="Available training chambers">
-        <h2>Founders Era Chambers</h2>
-        <p>Explore the existing training catalog. Missions open one at a time and your completed progress is preserved.</p>
-        <div class="chamber-list">
-            <div class="chamber-node">Royal Gates</div>
-            <div class="chamber-node">Observation</div>
-            <div class="chamber-node">Memory</div>
-            <div class="chamber-node">Strategy</div>
-            <div class="chamber-node">Maze</div>
-            <div class="chamber-node">Pattern &amp; Reaction</div>
-            <div class="chamber-node">Archive Logic</div>
+    <section class="stage-selector" aria-label="Royal Labyrinth stages">
+        <div class="stage-heading">
+            <div>
+                <h2>Your Royal Journey</h2>
+                <p>Complete each stage to earn your next royal title and unlock the path ahead.</p>
+            </div>
+            <div class="stage-title-status" id="earnedTitleStatus">
+                TITLE: UNRANKED
+            </div>
         </div>
+
+        <div id="stageLoading" class="stage-loading">
+            Reading your Royal Labyrinth progress...
+        </div>
+
+        <div id="stageGrid" class="stage-grid"></div>
+
+        <div id="stageMissionPicker" class="stage-mission-picker" style="display:none;">
+            <h3 id="stageMissionHeading">Stage Missions</h3>
+            <p>Play unfinished missions or practise completed ones. Practice attempts do not award XP or Royal Tokens.</p>
+            <div id="stageMissionList" class="stage-mission-list"></div>
+        </div>
+
+        <div id="stageError" class="stage-error" role="alert"></div>
     </section>
 
 
@@ -957,6 +1247,13 @@
                     <div class="sequence" id="sequence"></div>
 
                     <div class="options" id="options"></div>
+
+                    <div
+                        class="ordering-list"
+                        id="orderingList"
+                        aria-label="Arrange the items in the correct order"
+                        style="display:none;"
+                    ></div>
 
                     <div class="submit-area">
 
@@ -1071,7 +1368,11 @@
 
     let currentChallenge = null;
     let selectedAnswer = null;
+    let orderingItems = [];
+    let currentStageNumber = 1;
+    let practiceMode = false;
     let timerInterval = null;
+    let revealTimeout = null;
     let timeRemaining = 0;
     let totalTime = 0;
 
@@ -1114,13 +1415,297 @@
 
 
     // ============================
+    // LOAD AND DISPLAY ROYAL STAGES
+    // ============================
+
+    async function loadStages() {
+        const loading = document.getElementById("stageLoading");
+        const grid = document.getElementById("stageGrid");
+        const errorBox = document.getElementById("stageError");
+
+        loading.style.display = "block";
+        errorBox.style.display = "none";
+
+        try {
+            const response = await fetch("/api/stages");
+
+            if (!response.ok) {
+                throw new Error("Unable to load your stage progress.");
+            }
+
+            const data = await response.json();
+
+            if (!data.success || !Array.isArray(data.stages)) {
+                throw new Error(data.error || "Invalid stage information.");
+            }
+
+            const earnedTitle = data.earned_title || "Unranked";
+
+            document.getElementById("earnedTitleStatus").textContent =
+                `TITLE: ${earnedTitle.toUpperCase()}`;
+
+            // Keep the top player statistics in sync with earned progression.
+            document.getElementById("level").textContent = earnedTitle;
+
+            grid.innerHTML = data.stages.map(stage => {
+                const unlocked = stage.is_unlocked === true;
+                const current = stage.is_current === true;
+                const completed = stage.is_completed === true;
+                const total = Number(stage.mission_count) || 0;
+                const done = Number(stage.completed_missions) || 0;
+                const percentage = total > 0
+                    ? Math.min(100, Math.round((done / total) * 100))
+                    : 0;
+
+                const status = !unlocked
+                    ? "LOCKED"
+                    : completed
+                        ? "COMPLETED"
+                        : current
+                            ? "CURRENT STAGE"
+                            : "UNLOCKED";
+
+                const action = !unlocked
+                    ? "STAGE LOCKED"
+                    : current
+                        ? "OPEN MISSIONS"
+                        : completed
+                            ? "REVISIT STAGE"
+                            : "SELECT STAGE";
+
+                return `
+                    <article class="stage-card ${current ? "current" : ""} ${!unlocked ? "locked" : ""}">
+                        <div class="stage-number">STAGE ${stage.number} · ${status}</div>
+                        <h3>${escapeHtml(stage.name)}</h3>
+                        <div class="stage-rank">ROYAL TITLE: ${escapeHtml(stage.title)}</div>
+                        <p class="stage-description">${escapeHtml(stage.description)}</p>
+
+                        <div class="stage-progress-label">
+                            <span>Mission progress</span>
+                            <strong>${done} / ${total}</strong>
+                        </div>
+
+                        <div class="stage-progress-track">
+                            <div class="stage-progress-fill" style="width: ${percentage}%"></div>
+                        </div>
+
+                        <button
+                            class="stage-action"
+                            type="button"
+                            ${!unlocked ? "disabled" : ""}
+                            onclick="selectStage(${stage.number})"
+                        >
+                            ${action}
+                        </button>
+                    </article>
+                `;
+            }).join("");
+
+            loading.style.display = "none";
+
+        } catch (error) {
+            console.error("Stage loading error:", error);
+            loading.style.display = "none";
+            errorBox.textContent =
+                "Your stage progress could not be loaded. Please refresh the page.";
+            errorBox.style.display = "block";
+        }
+    }
+
+
+    // ============================
+    // SELECT AN UNLOCKED STAGE
+    // ============================
+
+    async function selectStage(stageNumber) {
+        const errorBox = document.getElementById("stageError");
+        errorBox.style.display = "none";
+
+        try {
+            const formData = new URLSearchParams();
+            formData.append("csrf", {{ csrf|tojson }});
+
+            const response = await fetch(
+                `/api/stages/${stageNumber}/select`,
+                {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/x-www-form-urlencoded"
+                    },
+                    body: formData.toString()
+                }
+            );
+
+            const data = await response.json();
+
+            if (!response.ok || !data.success) {
+                throw new Error(data.error || "This stage could not be selected.");
+            }
+
+            currentStageNumber = stageNumber;
+            await loadStages();
+
+            await loadStageMissions(stageNumber);
+
+        } catch (error) {
+            console.error("Stage selection error:", error);
+            errorBox.textContent = error.message;
+            errorBox.style.display = "block";
+        }
+    }
+
+
+    // ============================
+    // LOAD ALL MISSIONS IN AN UNLOCKED STAGE
+    // ============================
+
+    async function loadStageMissions(stageNumber) {
+        stopTimer();
+        practiceMode = false;
+        currentStageNumber = stageNumber;
+
+        document.getElementById("missionPanel").style.display = "none";
+        document.getElementById("result").style.display = "none";
+        document.getElementById("completed").style.display = "none";
+        document.getElementById("loading").style.display = "block";
+
+        const picker = document.getElementById("stageMissionPicker");
+        const list = document.getElementById("stageMissionList");
+
+        picker.style.display = "none";
+
+        try {
+            const response = await fetch(`/api/stages/${stageNumber}/missions`);
+            const data = await response.json();
+
+            if (!response.ok || !data.success) {
+                throw new Error(data.error || "Could not load stage missions.");
+            }
+
+            document.getElementById("stageMissionHeading").textContent =
+                `${data.stage.name} · Missions`;
+
+            list.innerHTML = data.missions.map(mission => {
+                const action = mission.completed
+                    ? "startPracticeMission"
+                    : "startStageMission";
+                const label = mission.completed
+                    ? "PRACTISE AGAIN"
+                    : "PLAY MISSION";
+                const status = mission.completed
+                    ? "COMPLETED"
+                    : "NOT COMPLETED";
+
+                return `
+                    <div class="stage-mission-item">
+                        <span>
+                            <strong>${escapeHtml(mission.title)}</strong><br>
+                            <small>${escapeHtml(mission.category)} · ${status}</small>
+                        </span>
+                        <button type="button" onclick="${action}('${escapeHtml(mission.id)}')">
+                            ${label}
+                        </button>
+                    </div>
+                `;
+            }).join("");
+
+            document.getElementById("loading").style.display = "none";
+            picker.style.display = "block";
+
+        } catch (error) {
+            console.error("Stage mission loading error:", error);
+            document.getElementById("loading").style.display = "none";
+            const errorBox = document.getElementById("stageError");
+            errorBox.textContent = error.message;
+            errorBox.style.display = "block";
+        }
+    }
+
+
+    async function startStageMission(missionId) {
+        try {
+            const response = await fetch(
+                `/api/stages/${currentStageNumber}/missions`
+            );
+            const data = await response.json();
+
+            if (!response.ok || !data.success) {
+                throw new Error(data.error || "Could not open this mission.");
+            }
+
+            const mission = data.missions.find(item => item.id === missionId);
+
+            if (!mission || mission.completed) {
+                throw new Error("This mission is not available to play as a new mission.");
+            }
+
+            currentChallenge = mission;
+            practiceMode = false;
+            selectedAnswer = null;
+
+            document.getElementById("stageMissionPicker").style.display = "none";
+            document.getElementById("result").style.display = "none";
+            document.getElementById("loading").style.display = "none";
+
+            renderChallenge(currentChallenge);
+            document.getElementById("missionPanel").style.display = "block";
+
+        } catch (error) {
+            console.error("Stage mission error:", error);
+            const errorBox = document.getElementById("stageError");
+            errorBox.textContent = error.message;
+            errorBox.style.display = "block";
+        }
+    }
+
+
+    async function startPracticeMission(missionId) {
+        try {
+            const response = await fetch(
+                `/api/stages/${currentStageNumber}/missions`
+            );
+            const data = await response.json();
+
+            if (!response.ok || !data.success) {
+                throw new Error(data.error || "Could not open this mission.");
+            }
+
+            const mission = data.missions.find(item => item.id === missionId);
+
+            if (!mission || !mission.completed) {
+                throw new Error("Only completed missions can be practised.");
+            }
+
+            currentChallenge = mission;
+            practiceMode = true;
+            selectedAnswer = null;
+
+            document.getElementById("stageMissionPicker").style.display = "none";
+            document.getElementById("result").style.display = "none";
+            document.getElementById("loading").style.display = "none";
+
+            renderChallenge(currentChallenge);
+            document.getElementById("missionPanel").style.display = "block";
+
+        } catch (error) {
+            console.error("Practice mission error:", error);
+            const errorBox = document.getElementById("stageError");
+            errorBox.textContent = error.message;
+            errorBox.style.display = "block";
+        }
+    }
+
+
+    // ============================
     // LOAD NEXT CHALLENGE
     // ============================
 
     async function loadNextMission() {
 
         stopTimer();
+        practiceMode = false;
 
+        document.getElementById("stageMissionPicker").style.display = "none";
         selectedAnswer = null;
 
         document.getElementById("result").style.display = "none";
@@ -1199,6 +1784,9 @@
     // ============================
 
     function renderChallenge(challenge) {
+
+        stopTimer();
+        selectedAnswer = null;
 
         document.getElementById("category").textContent =
             challenge.category || "Royal Mission";
@@ -1298,9 +1886,87 @@
         }
 
 
-        document.getElementById("submitBtn").disabled = true;
+        const submitButton =
+            document.getElementById("submitBtn");
 
-        startTimer(challenge.time_limit || 60);
+        const orderingContainer =
+            document.getElementById("orderingList");
+
+        // Reset visibility in case the previous mission was memory recall.
+        submitButton.style.display = "";
+
+        submitButton.disabled = true;
+        submitButton.textContent = "ENTER MY CHOICE";
+        orderingContainer.innerHTML = "";
+        orderingContainer.style.display = "none";
+        optionsContainer.style.display = "";
+
+        if (challenge.challenge_type === "sequence_order") {
+
+            optionsContainer.style.display = "none";
+            orderingContainer.style.display = "flex";
+            submitButton.textContent = "SUBMIT ORDER";
+
+            orderingItems = Array.isArray(challenge.ordering_items)
+                ? challenge.ordering_items.map(item => ({
+                    id: String(item.id),
+                    label: String(item.label || "Item")
+                }))
+                : [];
+
+            renderOrderingItems();
+
+            selectedAnswer = orderingItems.length
+                ? JSON.stringify(orderingItems.map(item => item.id))
+                : null;
+
+            submitButton.disabled = orderingItems.length === 0;
+
+            document.getElementById("instruction").textContent =
+                challenge.instruction ||
+                "Arrange every item in the correct order.";
+
+            startTimer(challenge.time_limit || 60);
+
+        } else if (challenge.challenge_type === "memory_recall") {
+
+            const revealSeconds =
+                Number(challenge.reveal_duration || 6);
+
+            const sequenceElement =
+                document.getElementById("sequence");
+
+            // Keep the sequence visible while hiding the answer controls.
+            sequenceElement.style.display = "block";
+            optionsContainer.style.display = "none";
+            submitButton.style.display = "none";
+
+            document.getElementById("instruction").textContent =
+                `Memorize the sequence. It will disappear in ${revealSeconds} seconds.`;
+
+            // The answer timer starts only after the sequence disappears.
+            revealTimeout = setTimeout(() => {
+
+                revealTimeout = null;
+
+                sequenceElement.style.display = "none";
+                optionsContainer.style.display = "";
+                submitButton.style.display = "";
+
+                document.getElementById("instruction").textContent =
+                    challenge.instruction || "Choose carefully.";
+
+                startTimer(challenge.time_limit || 30);
+
+            }, revealSeconds * 1000);
+
+        } else {
+
+            optionsContainer.style.display = "";
+            submitButton.style.display = "";
+
+            startTimer(challenge.time_limit || 60);
+        }
     }
 
 
@@ -1323,6 +1989,102 @@
         if (value.includes("kingdom")) return "👑";
 
         return "✦";
+    }
+
+
+    // ============================
+    // SEQUENCE ORDER CONTROLS
+    // ============================
+
+    function renderOrderingItems() {
+
+        const container =
+            document.getElementById("orderingList");
+
+        container.innerHTML = "";
+
+        orderingItems.forEach((item, index) => {
+
+            const row = document.createElement("div");
+            row.className = "ordering-item";
+
+            const position = document.createElement("span");
+            position.className = "ordering-position";
+            position.textContent = String(index + 1);
+            position.setAttribute(
+                "aria-label",
+                `Position ${index + 1}`
+            );
+
+            const label = document.createElement("span");
+            label.className = "ordering-label";
+            label.textContent = item.label;
+
+            const controls = document.createElement("div");
+            controls.className = "ordering-controls";
+
+            const upButton = document.createElement("button");
+            upButton.type = "button";
+            upButton.textContent = "↑";
+            upButton.setAttribute(
+                "aria-label",
+                `Move ${item.label} up`
+            );
+            upButton.disabled = index === 0;
+            upButton.onclick = () =>
+                moveOrderingItem(index, -1);
+
+            const downButton = document.createElement("button");
+            downButton.type = "button";
+            downButton.textContent = "↓";
+            downButton.setAttribute(
+                "aria-label",
+                `Move ${item.label} down`
+            );
+            downButton.disabled =
+                index === orderingItems.length - 1;
+            downButton.onclick = () =>
+                moveOrderingItem(index, 1);
+
+            controls.appendChild(upButton);
+            controls.appendChild(downButton);
+
+            row.appendChild(position);
+            row.appendChild(label);
+            row.appendChild(controls);
+
+            container.appendChild(row);
+        });
+
+        selectedAnswer = orderingItems.length
+            ? JSON.stringify(orderingItems.map(item => item.id))
+            : null;
+
+        document.getElementById("submitBtn").disabled =
+            orderingItems.length === 0;
+    }
+
+
+    function moveOrderingItem(index, direction) {
+
+        const newIndex = index + direction;
+
+        if (
+            index < 0 ||
+            newIndex < 0 ||
+            newIndex >= orderingItems.length
+        ) {
+            return;
+        }
+
+        const updated = [...orderingItems];
+
+        [updated[index], updated[newIndex]] =
+            [updated[newIndex], updated[index]];
+
+        orderingItems = updated;
+
+        renderOrderingItems();
     }
 
 
@@ -1370,7 +2132,10 @@
 
                     stopTimer();
 
-                    if (selectedAnswer === null) {
+                    if (
+                        selectedAnswer === null ||
+                        currentChallenge?.challenge_type === "sequence_order"
+                    ) {
                         submitAnswer(true);
                     }
 
@@ -1387,6 +2152,13 @@
             clearInterval(timerInterval);
 
             timerInterval = null;
+        }
+
+        if (revealTimeout) {
+
+            clearTimeout(revealTimeout);
+
+            revealTimeout = null;
         }
     }
 
@@ -1428,7 +2200,10 @@
         const actionButton =
             document.getElementById("resultActionBtn");
 
-        if (correct) {
+        if (data.practice === true) {
+            actionButton.textContent = "BACK TO STAGE MISSIONS";
+            actionButton.onclick = () => loadStageMissions(currentStageNumber);
+        } else if (correct) {
             actionButton.textContent = "CONTINUE THE LABYRINTH";
             actionButton.onclick = loadNextMission;
         } else {
@@ -1506,6 +2281,9 @@
             String(timeLeft)
         );
         formData.append("csrf", {{ csrf|tojson }});
+        if (practiceMode) {
+            formData.append("practice", "true");
+        }
 
         const response = await fetch(
             `/api/challenges/${currentChallenge.id}/complete`,
@@ -1560,6 +2338,7 @@
     // INITIAL PAGE LOAD
     (async function initializeLabyrinth() {
         await loadPlayer();
+        await loadStages();
         await loadNextMission();
     })();
 

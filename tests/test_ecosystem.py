@@ -250,14 +250,24 @@ def test_royal_labyrinth_catalogue_integrity():
         "mission-006", "mission-014", "mission-015",
         "mission-016", "mission-017", "mission-018",
         "mission-019", "mission-020", "mission-021",
+        "mission-022",
     ]
 
     assert [c["id"] for c in challenges] == expected_ids
-    assert len({c["id"] for c in challenges}) == 21
+    assert len({c["id"] for c in challenges}) == 22
 
-    levels = [c["difficulty_level"] for c in challenges]
+    original_challenges = [
+        challenge for challenge in challenges
+        if challenge["id"] != "mission-022"
+    ]
+    levels = [c["difficulty_level"] for c in original_challenges]
     assert levels == sorted(levels)
     assert set(levels) == {1, 2, 3, 4, 5}
+
+    memory_mission = next(
+        c for c in challenges if c["id"] == "mission-022"
+    )
+    assert memory_mission["difficulty_level"] == 1
 
     for challenge in challenges:
         assert challenge["difficulty"]

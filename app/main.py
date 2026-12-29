@@ -22,7 +22,20 @@ from app.routes.ecosystem import (
 )
 from app.routes.live import router as live_router
 from app.routes.live_match import router as live_match_router
-from app.challenges import get_all_challenges, get_challenge
+from app.challenges import (
+    get_all_challenges,
+    get_challenge,
+    serialize_public_challenge,
+    validate_challenge_answer,
+)
+from app.stages import (
+    STAGES,
+    get_stage,
+    progression_for,
+    stage_progress,
+    get_stage_for_mission,
+    validate_stage_catalogue,
+)
 
 
 session_secret = os.getenv("SESSION_SECRET_KEY")
@@ -197,121 +210,312 @@ async def challenge(request: Request):
 # NEXT ROYAL LABYRINTH MISSION
 # =========================================================
 
+@app.get("/api/stages")
+async def get_player_stages(request: Request):
+    player_id = request.session.get("player_id")
+
+    if not player_id:
+        return JSONResponse({"error": "Not authenticated"}, status_code=401)
+
+    db = SessionLocal()
+
+    try:
+        player = db.query(Player).filter(Player.id == player_id).first()
+
+        if not player:
+            return JSONResponse({"error": "Player not found"}, status_code=404)
+
+        completed_rows = (
+            db.query(ChallengeCompletion.challenge_id)
+            .filter(ChallengeCompletion.player_id == player_id)
+            .all()
+        )
+        completed_ids = {row.challenge_id for row in completed_rows}
+        progression = progression_for(completed_ids)
+
+        player.highest_stage_unlocked = progression["highest_stage_unlocked"]
+        player.level = progression["earned_title"]
+
+        if player.current_stage > player.highest_stage_unlocked:
+            player.current_stage = player.highest_stage_unlocked
+
+        db.commit()
+
+        stage_data = []
+
+        for stage in STAGES:
+            progress = stage_progress(stage, completed_ids)
+            stage_data.append({
+                "number": stage["number"],
+                "id": stage["id"],
+                "name": stage["name"],
+                "title": stage["title"],
+                "description": stage["description"],
+                "mission_count": progress["total_missions"],
+                "completed_missions": progress["completed_missions"],
+                "remaining_missions": progress["remaining_missions"],
+                "is_completed": progress["is_completed"],
+                "is_unlocked": stage["number"] <= progression["highest_stage_unlocked"],
+                "is_current": stage["number"] == player.current_stage,
+            })
+
+        return {
+            "success": True,
+            "current_stage": player.current_stage,
+            "highest_stage_unlocked": progression["highest_stage_unlocked"],
+            "highest_completed_stage": progression["highest_completed_stage"],
+            "earned_title": progression["earned_title"],
+            "all_stages_completed": progression["all_stages_completed"],
+            "stages": stage_data,
+        }
+
+    finally:
+        db.close()
+
+
+@app.post("/api/stages/{stage_number}/select")
+async def select_player_stage(
+    request: Request,
+    stage_number: int,
+    csrf: str = Form(""),
+):
+    player_id = request.session.get("player_id")
+
+    if not player_id:
+        return JSONResponse({"error": "Not authenticated"}, status_code=401)
+
+    verify_csrf(request, csrf)
+
+    stage = get_stage(stage_number)
+
+    if not stage:
+        return JSONResponse(
+            {"success": False, "error": "Stage not found."},
+            status_code=404,
+        )
+
+    db = SessionLocal()
+
+    try:
+        player = db.query(Player).filter(Player.id == player_id).first()
+
+        if not player:
+            return JSONResponse({"error": "Player not found"}, status_code=404)
+
+        completed_rows = (
+            db.query(ChallengeCompletion.challenge_id)
+            .filter(ChallengeCompletion.player_id == player_id)
+            .all()
+        )
+        completed_ids = {row.challenge_id for row in completed_rows}
+        progression = progression_for(completed_ids)
+
+        player.highest_stage_unlocked = progression["highest_stage_unlocked"]
+        player.level = progression["earned_title"]
+
+        if stage_number > progression["highest_stage_unlocked"]:
+            return JSONResponse(
+                {
+                    "success": False,
+                    "error": "This stage is still locked.",
+                    "highest_stage_unlocked": progression["highest_stage_unlocked"],
+                },
+                status_code=403,
+            )
+
+        player.current_stage = stage_number
+        db.commit()
+
+        progress = stage_progress(stage, completed_ids)
+
+        return {
+            "success": True,
+            "current_stage": player.current_stage,
+            "stage": {
+                "number": stage["number"],
+                "name": stage["name"],
+                "title": stage["title"],
+                "completed_missions": progress["completed_missions"],
+                "mission_count": progress["total_missions"],
+                "is_completed": progress["is_completed"],
+            },
+        }
+
+    finally:
+        db.close()
+
+
+@app.get("/api/stages/{stage_number}/missions")
+async def get_stage_missions(request: Request, stage_number: int):
+    """Return safe mission data for a selected, unlocked stage."""
+    player_id = request.session.get("player_id")
+
+    if not player_id:
+        return JSONResponse({"error": "Not authenticated"}, status_code=401)
+
+    stage = get_stage(stage_number)
+    if stage is None:
+        return JSONResponse(
+            {"success": False, "error": "Stage not found."},
+            status_code=404,
+        )
+
+    db = SessionLocal()
+
+    try:
+        player = db.query(Player).filter(Player.id == player_id).first()
+        if not player:
+            return JSONResponse(
+                {"success": False, "error": "Player not found."},
+                status_code=404,
+            )
+
+        completed_rows = (
+            db.query(ChallengeCompletion.challenge_id)
+            .filter(ChallengeCompletion.player_id == player_id)
+            .all()
+        )
+        completed_ids = {row.challenge_id for row in completed_rows}
+        progression = progression_for(completed_ids)
+
+        if stage_number > progression["highest_stage_unlocked"]:
+            return JSONResponse(
+                {"success": False, "error": "This stage is still locked."},
+                status_code=403,
+            )
+
+        if player.current_stage != stage_number:
+            return JSONResponse(
+                {
+                    "success": False,
+                    "error": "Select this stage before opening its missions.",
+                },
+                status_code=409,
+            )
+
+        missions = []
+
+        for challenge_id in stage["mission_ids"]:
+            challenge = get_challenge(challenge_id)
+            if challenge is None:
+                continue
+
+            # Only safe public presentation fields are returned.
+            missions.append(
+                serialize_public_challenge(
+                    challenge,
+                    completed=challenge_id in completed_ids,
+                )
+            )
+
+        return {
+            "success": True,
+            "stage": {
+                "number": stage["number"],
+                "name": stage["name"],
+                "title": stage["title"],
+            },
+            "missions": missions,
+        }
+
+    finally:
+        db.close()
+
+
 @app.get("/api/challenges/next")
 async def get_next_challenge(request: Request):
-
-    # -----------------------------------------------------
-    # AUTHENTICATION
-    # -----------------------------------------------------
 
     player_id = request.session.get("player_id")
 
     if not player_id:
         return JSONResponse({"error": "Not authenticated"}, status_code=401)
 
-
-    # -----------------------------------------------------
-    # DATABASE
-    # -----------------------------------------------------
-
     db = SessionLocal()
 
     try:
+        player = db.query(Player).filter(Player.id == player_id).first()
 
-        # -------------------------------------------------
-        # FIND COMPLETED MISSIONS
-        # -------------------------------------------------
+        if not player:
+            return JSONResponse({"error": "Player not found"}, status_code=404)
 
-        completed_missions = (
+        completed_rows = (
             db.query(ChallengeCompletion.challenge_id)
-            .filter(
-                ChallengeCompletion.player_id == player_id
-            )
+            .filter(ChallengeCompletion.player_id == player_id)
             .all()
         )
+        completed_ids = {row.challenge_id for row in completed_rows}
+        progression = progression_for(completed_ids)
 
-        completed_ids = {
-            completion.challenge_id
-            for completion in completed_missions
-        }
+        player.highest_stage_unlocked = progression["highest_stage_unlocked"]
+        player.level = progression["earned_title"]
 
+        if player.current_stage > player.highest_stage_unlocked:
+            player.current_stage = player.highest_stage_unlocked
 
-        # -------------------------------------------------
-        # FIND FIRST UNCOMPLETED MISSION
-        # -------------------------------------------------
+        db.commit()
 
-        for challenge_data in get_all_challenges():
+        stage = get_stage(player.current_stage)
 
-            challenge_id = challenge_data["id"]
+        if stage is None:
+            return JSONResponse(
+                {"success": False, "error": "Player stage is invalid."},
+                status_code=500,
+            )
 
-            if challenge_id not in completed_ids:
+        for challenge_id in stage["mission_ids"]:
+            if challenge_id in completed_ids:
+                continue
 
-                # -----------------------------------------
-                # NEVER SEND CORRECT ANSWER TO BROWSER
-                # -----------------------------------------
+            challenge_data = get_challenge(challenge_id)
 
-                public_challenge = {
+            if not challenge_data:
+                continue
 
-                    "id": challenge_data["id"],
+            public_challenge = serialize_public_challenge(
+                challenge_data
+            )
 
-                    "title": challenge_data["title"],
+            return {
+                "success": True,
+                "completed": False,
+                "stage": {
+                    "number": stage["number"],
+                    "name": stage["name"],
+                    "title": stage["title"],
+                },
+                "challenge": public_challenge,
+            }
 
-                    "category": challenge_data["category"],
+        progress = stage_progress(stage, completed_ids)
 
-                    "difficulty": challenge_data.get("difficulty", "Initiate"),
-
-                    "difficulty_level": challenge_data.get("difficulty_level", 1),
-
-                    "description": challenge_data["description"],
-
-                    "instruction": challenge_data["instruction"],
-
-                    "target": challenge_data.get(
-                        "target"
-                    ),
-
-                    "options": challenge_data.get(
-                        "options",
-                        []
-                    ),
-
-                    "display_sequence": challenge_data.get(
-                        "display_sequence"
-                    ),
-
-                    "memory_sequence": challenge_data.get(
-                        "memory_sequence"
-                    ),
-
-                    "time_limit": challenge_data.get(
-                        "time_limit",
-                        60
-                    )
-                }
-
-
-                return {
-                    "success": True,
-                    "completed": False,
-                    "challenge": public_challenge
-                }
-
-
-        # -------------------------------------------------
-        # ALL AVAILABLE MISSIONS COMPLETED
-        # -------------------------------------------------
+        next_stage = get_stage(player.current_stage + 1)
 
         return {
             "success": True,
             "completed": True,
+            "stage_completed": progress["is_completed"],
+            "stage": {
+                "number": stage["number"],
+                "name": stage["name"],
+                "title": stage["title"],
+                "completed_missions": progress["completed_missions"],
+                "mission_count": progress["total_missions"],
+            },
+            "next_stage_unlocked": (
+                next_stage is not None
+                and next_stage["number"] <= progression["highest_stage_unlocked"]
+            ),
+            "all_stages_completed": progression["all_stages_completed"],
             "message": (
-                "You have completed every available "
-                "Royal Labyrinth mission."
-            )
+                "You have completed every Royal Labyrinth stage."
+                if progression["all_stages_completed"]
+                else "You have completed this stage. Select your next unlocked stage to continue."
+                if progress["is_completed"]
+                else "All available missions in this stage have been completed."
+            ),
         }
 
     finally:
-
         db.close()
 
 
@@ -325,7 +529,8 @@ async def complete_challenge(
     challenge_id: str,
     answer: str = Form(...),
     time_left: int = Form(0),
-    csrf: str = Form("")
+    csrf: str = Form(""),
+    practice: bool = Form(False),
 ):
 
     # -----------------------------------------------------
@@ -396,12 +601,69 @@ async def complete_challenge(
             .first()
         )
 
-        if existing_completion:
+        if practice:
+            # Practice is exclusively for missions already conquered.
+            if not existing_completion:
+                return {
+                    "success": False,
+                    "practice": True,
+                    "error": "Practice is only available for completed missions.",
+                }
+
+            mission_stage = get_stage_for_mission(challenge_id)
+
+            completed_rows = (
+                db.query(ChallengeCompletion.challenge_id)
+                .filter(ChallengeCompletion.player_id == player_id)
+                .all()
+            )
+            completed_ids = {row.challenge_id for row in completed_rows}
+            progression = progression_for(completed_ids)
+
+            if (
+                mission_stage is None
+                or mission_stage["number"] > progression["highest_stage_unlocked"]
+                or mission_stage["number"] != player.current_stage
+            ):
+                return {
+                    "success": False,
+                    "practice": True,
+                    "error": "This mission does not belong to an unlocked stage.",
+                }
+
+        elif existing_completion:
             return {
                 "success": False,
                 "already_completed": True,
                 "error": "You have already completed this mission.",
             }
+
+        else:
+            # Normal submissions must belong to the player's
+            # currently selected stage, and that stage must be unlocked.
+            mission_stage = get_stage_for_mission(challenge_id)
+
+            completed_rows = (
+                db.query(ChallengeCompletion.challenge_id)
+                .filter(ChallengeCompletion.player_id == player_id)
+                .all()
+            )
+            completed_ids = {row.challenge_id for row in completed_rows}
+            progression = progression_for(completed_ids)
+
+            if (
+                mission_stage is None
+                or mission_stage["number"] > progression["highest_stage_unlocked"]
+                or mission_stage["number"] != player.current_stage
+            ):
+                return {
+                    "success": False,
+                    "stage_rejected": True,
+                    "error": (
+                        "This mission is not in your currently selected "
+                        "unlocked stage."
+                    ),
+                }
 
 
         # -------------------------------------------------
@@ -417,20 +679,14 @@ async def complete_challenge(
             .first()
         )
 
-        first_attempt = previous_attempt is None
+        first_attempt = previous_attempt is None and not practice
 
 
         # -------------------------------------------------
         # SERVER-SIDE ANSWER
         # -------------------------------------------------
 
-        correct_answer = str(
-            challenge["correct_answer"]
-        )
-
-        submitted_answer = str(
-            answer
-        ).strip()
+        submitted_answer = str(answer).strip()
 
 
         # -------------------------------------------------
@@ -469,13 +725,13 @@ async def complete_challenge(
         # DETERMINE RESULT
         # -------------------------------------------------
 
-        is_correct = (
-            submitted_answer ==
-            correct_answer
+        is_correct = validate_challenge_answer(
+            challenge,
+            submitted_answer,
         )
 
 
-        if is_correct and first_attempt:
+        if is_correct and first_attempt and not practice:
 
             # -------------------------------------------------
             # FIRST-ATTEMPT ROYAL REWARDS
@@ -568,7 +824,7 @@ async def complete_challenge(
 
         db.add(attempt)
 
-        if is_correct:
+        if is_correct and not practice:
             # The unique database constraint on this record protects
             # rewards against simultaneous successful submissions.
             db.add(
@@ -624,6 +880,8 @@ async def complete_challenge(
 
             "already_completed": False,
 
+            "practice": practice,
+
             "mission_id": challenge_id,
 
             "correct": is_correct,
@@ -639,6 +897,12 @@ async def complete_challenge(
             "total_tokens": player.royal_tokens,
 
             "message": (
+
+                "Practice complete. No progression rewards were awarded."
+
+                if practice
+
+                else
 
                 "Royal mission conquered. First-attempt rewards earned."
 

@@ -25,6 +25,20 @@ class Player(Base):
     level = Column(String, default="Unranked")
     badge = Column(String, default="Founding Player")
 
+    # Royal Labyrinth stage progression.
+    current_stage = Column(
+        Integer,
+        nullable=False,
+        default=1,
+        server_default="1",
+    )
+    highest_stage_unlocked = Column(
+        Integer,
+        nullable=False,
+        default=1,
+        server_default="1",
+    )
+
 
 class ChallengeAttempt(Base):
     __tablename__ = "challenge_attempts"

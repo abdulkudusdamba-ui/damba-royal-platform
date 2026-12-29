@@ -13,14 +13,19 @@ Design principles:
 - Incorrect attempts earn no XP or Royal Tokens.
 """
 
+import json
+
 
 def mission(
     mission_id, title, category, difficulty, level,
     description, instruction, options, answer, explanation,
     xp, tokens, time_limit=90, sequence=None, memory=None,
+    challenge_type="multiple_choice", reveal_duration=None,
+    ordering_items=None, correct_order=None,
 ):
     data = {
         "id": mission_id,
+        "challenge_type": challenge_type,
         "title": title,
         "category": category,
         "difficulty": difficulty,
@@ -45,6 +50,14 @@ def mission(
         data["display_sequence"] = sequence
     if memory is not None:
         data["memory_sequence"] = memory
+    if reveal_duration is not None:
+        data["reveal_duration"] = reveal_duration
+    if ordering_items is not None:
+        data["ordering_items"] = ordering_items
+    if correct_order is not None:
+        data["correct_order"] = [
+            str(item_id) for item_id in correct_order
+        ]
     return data
 
 
@@ -500,6 +513,23 @@ CHALLENGES = [
         "least 5 units while respecting the minimum needs and reserve.",
         500, 125, 150,
     ),
+
+    mission(
+        "mission-022", "The Hidden Sequence", "Memory Chamber",
+        "Initiate", 1,
+        "The royal archivist reveals five symbols. Study their order "
+        "carefully. The sequence will disappear before the question.",
+        "Which symbol appeared fourth in the sequence?",
+        ["Crown", "River", "Torch", "Horse", "Drum"],
+        4,
+        "The sequence was Crown, River, Torch, Horse, Drum. "
+        "Horse appeared fourth.",
+        140, 30, 30,
+        memory="Crown → River → Torch → Horse → Drum",
+        challenge_type="memory_recall",
+        reveal_duration=6,
+    ),
+
 ]
 
 
@@ -514,3 +544,123 @@ def get_challenge(challenge_id: str):
         if challenge["id"] == challenge_id:
             return challenge
     return None
+
+
+def serialize_public_challenge(challenge, completed=None):
+    """
+    Return safe presentation data for the browser.
+
+    Correct answers, explanations, scoring rules and reward values
+    must remain server-side.
+    """
+    public_fields = (
+        "id",
+        "challenge_type",
+        "title",
+        "category",
+        "difficulty",
+        "difficulty_level",
+        "description",
+        "instruction",
+        "target",
+        "options",
+        "sequence",
+        "display_sequence",
+        "memory_sequence",
+        "reveal_duration",
+        "time_limit",
+        "ordering_items",
+    )
+
+    public_data = {
+        field: challenge[field]
+        for field in public_fields
+        if field in challenge
+    }
+
+    public_data.setdefault("challenge_type", "multiple_choice")
+    public_data.setdefault("difficulty", "Initiate")
+    public_data.setdefault("difficulty_level", 1)
+    public_data.setdefault("options", [])
+    public_data.setdefault("time_limit", 60)
+
+    if completed is not None:
+        public_data["completed"] = bool(completed)
+
+    return public_data
+
+
+def validate_challenge_answer(challenge, submitted_answer):
+    """
+    Validate an answer according to its declared interaction type.
+
+    The original catalogue continues to use string option IDs.
+    Unsupported types are rejected until their validators are added.
+    """
+    challenge_type = challenge.get(
+        "challenge_type",
+        "multiple_choice",
+    )
+
+    if challenge_type == "multiple_choice":
+        return (
+            str(submitted_answer).strip()
+            == str(challenge["correct_answer"]).strip()
+        )
+
+    if challenge_type == "memory_recall":
+        submitted = str(submitted_answer).strip()
+        valid_option_ids = {
+            str(option["id"])
+            for option in challenge.get("options", [])
+        }
+        return (
+            submitted in valid_option_ids
+            and submitted == str(challenge["correct_answer"]).strip()
+        )
+
+    if challenge_type == "sequence_order":
+        try:
+            submitted = json.loads(str(submitted_answer))
+        except (TypeError, ValueError, json.JSONDecodeError):
+            return False
+
+        if not isinstance(submitted, list):
+            return False
+
+        expected = challenge.get("correct_order")
+        items = challenge.get("ordering_items")
+
+        if not isinstance(expected, list) or not isinstance(items, list):
+            return False
+
+        valid_ids = [
+            str(item.get("id"))
+            for item in items
+            if isinstance(item, dict) and item.get("id") is not None
+        ]
+
+        submitted_ids = [
+            item_id for item_id in submitted
+            if isinstance(item_id, str)
+        ]
+
+        # Reject non-string IDs, missing/extra items and duplicates.
+        if len(submitted_ids) != len(submitted):
+            return False
+
+        if len(valid_ids) != len(items):
+            return False
+
+        if len(set(valid_ids)) != len(valid_ids):
+            return False
+
+        if len(submitted_ids) != len(valid_ids):
+            return False
+
+        if set(submitted_ids) != set(valid_ids):
+            return False
+
+        return submitted_ids == [str(item_id) for item_id in expected]
+
+    return False
